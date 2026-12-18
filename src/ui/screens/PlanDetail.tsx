@@ -5,9 +5,9 @@ import { hasKey, trainingDayCount } from '../../domain/planEdit';
 import type { Plan } from '../../domain/types';
 import { planService } from '../../services';
 import { Crumbs, Tag } from '../components';
-import { ExportButtons } from '../exportActions';
+import { ExportButtons, planExport } from '../exportActions';
 import { useLoad } from '../hooks';
-import { editHref } from '../route';
+import { editHref, scheduleHref } from '../route';
 
 const t = strings.plansUi;
 
@@ -67,10 +67,13 @@ export function PlanDetail({ planId }: { planId: string }) {
       <h2 class="page-title">{plan.name}</h2>
       {plan.description && <p>{plan.description}</p>}
       <div class="row wrap">
-        <a class="button" href={editHref(plan.id)}>
+        <a class="button" href={scheduleHref(plan.id)}>
+          {t.schedule}
+        </a>
+        <a class="button secondary" href={editHref(plan.id)}>
           {strings.common.edit}
         </a>
-        <ExportButtons planId={plan.id} onError={setError} />
+        <ExportButtons getFile={planExport(plan.id)} onError={setError} />
       </div>
       {error && <p role="alert">{error}</p>}
       {plan.weeks.length === 0 && <p class="muted">{strings.warnings.noWeeks}</p>}

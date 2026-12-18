@@ -9,8 +9,12 @@ export type Route =
   | { name: 'today' }
   | { name: 'plans' }
   | { name: 'plan'; planId: string }
+  | { name: 'schedule'; planId: string }
   | { name: 'edit'; planId: string; edit: EditView }
   | { name: 'history' }
+  | { name: 'log'; logId: string }
+  | { name: 'logDay'; logId: string; dayId: string }
+  | { name: 'session'; sessionId: string }
   | { name: 'settings' }
   | { name: 'data' };
 
@@ -30,6 +34,7 @@ export function parseRoute(route: string): Route {
     case 'plans': {
       const planId = s[1];
       if (!planId) return { name: 'plans' };
+      if (s[2] === 'schedule') return { name: 'schedule', planId };
       if (s[2] !== 'edit') return { name: 'plan', planId };
       const [, , , a, b, c, d, e, f] = s;
       let edit: EditView = { view: 'overview' };
@@ -44,7 +49,14 @@ export function parseRoute(route: string): Route {
       return { name: 'edit', planId, edit };
     }
     case 'history':
+      if (s[1] === 'logs' && s[2]) {
+        return s[3] === 'days' && s[4]
+          ? { name: 'logDay', logId: s[2], dayId: s[4] }
+          : { name: 'log', logId: s[2] };
+      }
       return { name: 'history' };
+    case 'session':
+      return s[1] ? { name: 'session', sessionId: s[1] } : { name: 'today' };
     case 'settings':
       return s[1] === 'data' ? { name: 'data' } : { name: 'settings' };
     default:
@@ -54,5 +66,9 @@ export function parseRoute(route: string): Route {
 
 const enc = encodeURIComponent;
 export const planHref = (planId: string) => `#/plans/${enc(planId)}`;
+export const scheduleHref = (planId: string) => `#/plans/${enc(planId)}/schedule`;
 export const editHref = (planId: string, ...segments: string[]) =>
   `#/plans/${enc(planId)}/edit${segments.map((x) => `/${enc(x)}`).join('')}`;
+export const logHref = (logId: string) => `#/history/logs/${enc(logId)}`;
+export const logDayHref = (logId: string, dayId: string) => `#/history/logs/${enc(logId)}/days/${enc(dayId)}`;
+export const sessionHref = (sessionId: string) => `#/session/${enc(sessionId)}`;

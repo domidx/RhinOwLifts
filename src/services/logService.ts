@@ -1,0 +1,98 @@
+import { diffDays } from '../domain/dates';
+import { newId } from '../domain/ids';
+import { createLog, dayStatus, progress, shiftRemaining } from '../domain/schedule';
+import { skipSession, startSession } from '../domain/session';
+import type { Session, TrainingLog } from '../domain/types';
+import type { StorageProvider } from '../storage/StorageProvider';
+import type { ImportMode } from './planService';
+
+export interface LogSummary {
+  id: string;
+  name: string;
+  planName?: string;
+  status: TrainingLog['status'];
+  done: number;
+  total: number;
+  startDate: string;
+}
+
+export const summariseLog = (log: TrainingLog): LogSummary => ({
+  id: log.id,
+  name: log.name,
+  planName: log.planName,
+  status: log.status,
+  startDate: log.startDate,
+  ...progress(log),
+});
+
+export function createLogService(storage: StorageProvider) {
+  const stamp = (log: TrainingLog): TrainingLog => ({ ...log, updatedAt: new Date().toISOString() });
+
+  /** Read, change and write one log. Every change to a log goes through here. */
+  async function change<T>(logId: string, fn: (log: TrainingLog) => { log: TrainingLog; result: T }): Promise<T> {
+    const log = await storage.getLog(logId);
+    if (!log) throw new Error('Log not found');
+    const { log: next, result } = fn(log);
+    await storage.saveLog(stamp(next));
+    return result;
+  }
+
+  return {
+    get: (id: string) => storage.getLog(id),
+    list: () => storage.listLogs(),
+    async create(planId: string, name: string, startDate: string): Promise<TrainingLog> {
+      const plan = await storage.getPlan(planId);
+      if (!plan) throw new Error('Plan not found');
+      const log = createLog(plan, name.trim() || plan.name, startDate);
+      await storage.saveLog(log);
+      return log;
+    },
+    rename: (id: string, name: string) => change(id, (log) => ({ log: { ...log, name }, result: undefined })),
+    setStatus: (id: string, status: TrainingLog['status']) =>
+      change(id, (log) => ({ log: { ...log, status }, result: undefined })),
+    remove: (id: string) => storage.deleteLog(id),
+    shift: (id: string, days: number) =>
+      change(id, (log) => ({ log: shiftRemaining(log, days), result: undefined })),
+
+    /**
+     * Starts a day on `date`. With `shift`, the remaining days move by the number of days between the
+     * planned and the actual date; the day just started keeps its planned date.
+     */
+    startDay: (id: string, dayId: string, date: string, shift: boolean): Promise<Session> =>
+      change(id, (log) => {
+        if (dayStatus(log, dayId) !== 'planned') throw new Error('Day already started');
+        const session = startSession(log, dayId, date);
+        const planned = log.schedule.find((i) => i.dayId === dayId)?.date ?? date;
+        const withSession = { ...log, sessions: [...log.sessions, session] };
+        return { log: shift ? shiftRemaining(withSession, diffDays(date, planned)) : withSession, result: session };
+      }),
+
+    skipDay: (id: string, dayId: string, date: string, note?: string): Promise<Session> =>
+      change(id, (log) => {
+        if (dayStatus(log, dayId) !== 'planned') throw new Error('Day already started');
+        const session = skipSession(log, dayId, date, note?.trim());
+        return { log: { ...log, sessions: [...log.sessions, session] }, result: session };
+      }),
+
+    /** Throws away an in-progress session, for example one started by mistake. */
+    discardSession: (id: string, sessionId: string) =>
+      change(id, (log) => ({
+        log: { ...log, sessions: log.sessions.filter((s) => s.id !== sessionId || s.status !== 'in-progress') },
+        result: undefined,
+      })),
+
+    async findSession(sessionId: string): Promise<{ log: TrainingLog; session: Session } | undefined> {
+      for (const log of await storage.listLogs()) {
+        const session = log.sessions.find((s) => s.id === sessionId);
+        if (session) return { log, session };
+      }
+      return undefined;
+    },
+
+    async importLog(log: TrainingLog, mode: ImportMode): Promise<TrainingLog> {
+      const saved = mode === 'copy' ? { ...log, id: newId(), updatedAt: new Date().toISOString() } : log;
+      await storage.saveLog(saved);
+      return saved;
+    },
+  };
+}

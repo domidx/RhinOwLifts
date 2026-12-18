@@ -2,10 +2,10 @@ import { useState } from 'preact/hooks';
 import { strings } from '../../config/strings';
 import { planService, type PlanSummary } from '../../services';
 import { ConfirmDialog } from '../components';
-import { ExportButtons } from '../exportActions';
+import { ExportButtons, planExport } from '../exportActions';
 import { useLoad } from '../hooks';
 import { ImportPanel } from '../ImportPanel';
-import { editHref, planHref } from '../route';
+import { editHref, planHref, scheduleHref } from '../route';
 
 const t = strings.plansUi;
 const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
@@ -58,6 +58,9 @@ export function Plans() {
               {t.activeLogs(plan.activeLogs)} · {strings.plans.updated(date.format(new Date(plan.updatedAt)))}
             </p>
             <div class="row wrap actions">
+              <a class="button" href={scheduleHref(plan.id)}>
+                {t.schedule}
+              </a>
               <a class="button secondary" href={planHref(plan.id)}>
                 {strings.common.open}
               </a>
@@ -67,7 +70,7 @@ export function Plans() {
               <button type="button" class="button secondary" onClick={guard(() => planService.duplicate(plan.id))}>
                 {strings.common.duplicate}
               </button>
-              <ExportButtons planId={plan.id} onError={setError} />
+              <ExportButtons getFile={planExport(plan.id)} onError={setError} />
               <button type="button" class="button danger" onClick={() => setDeleting(plan)}>
                 {strings.common.delete}
               </button>

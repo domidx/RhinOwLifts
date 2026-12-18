@@ -4,15 +4,25 @@ import { planFile } from '../domain/exportFile';
 import { planService } from '../services';
 import { canShareFiles, downloadText, shareText } from '../services/fileService';
 
-/** Export (download) and, where the device supports it, Share for a stored plan. */
-export function ExportButtons({ planId, onError }: { planId: string; onError?: (message: string) => void }) {
+export interface ExportFile {
+  name: string;
+  text: string;
+}
+
+/** Export (download) and, where the device supports it, Share. `getFile` produces the file on demand. */
+export function ExportButtons({
+  getFile,
+  onError,
+}: {
+  getFile: () => Promise<ExportFile | undefined>;
+  onError?: (message: string) => void;
+}) {
   const [share] = useState(canShareFiles);
   const run = (action: (name: string, text: string) => void | Promise<unknown>) => async () => {
     try {
-      const plan = await planService.get(planId);
-      if (!plan) throw new Error('missing');
-      const { name, text } = planFile(plan);
-      await action(name, text);
+      const file = await getFile();
+      if (!file) throw new Error('missing');
+      await action(file.name, file.text);
     } catch {
       onError?.(strings.plansUi.exportFailed);
     }
@@ -30,3 +40,8 @@ export function ExportButtons({ planId, onError }: { planId: string; onError?: (
     </>
   );
 }
+
+export const planExport = (planId: string) => async (): Promise<ExportFile | undefined> => {
+  const plan = await planService.get(planId);
+  return plan && planFile(plan);
+};

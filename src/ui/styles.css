@@ -478,6 +478,40 @@ summary {
   min-height: 56px;
 }
 
+.schedule {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.schedule li {
+  min-height: 48px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+}
+
+.schedule li:first-child {
+  border-top: 0;
+}
+
+.tag.warm {
+  color: var(--danger);
+}
+
+.card.resume {
+  border: 2px solid var(--fill);
+}
+
+input[type='date'] {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
 /* Dialog */
 .dialog {
   width: min(92vw, 480px);

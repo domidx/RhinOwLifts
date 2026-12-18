@@ -29,6 +29,10 @@ All project sites of one account share the origin `<user>.github.io`, and theref
 
 Phones get a top bar and bottom tabs. Wide screens (900 px and up, such as a computer browser on the GitHub Pages site) get a side navigation rail and wider content, with the same data and features. The plan editor hides the bottom tabs on phones.
 
+## Scheduling
+
+On a plan, tap **Schedule**, name the log, pick a start date and review the dates week by week. The log keeps its own copy of the plan, so later plan edits never change it. Today lists every active log with its next day; Start on another date than planned offers to shift the remaining days.
+
 ## Check on the phone
 
 1. Open the URL in Chrome on Android and choose **Settings → Install app** (or the browser menu).

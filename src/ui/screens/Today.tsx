@@ -1,8 +1,16 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { strings } from '../../config/strings';
-import { planService } from '../../services';
+import { formatDate, todayLocal } from '../../domain/dates';
+import { findDay, nextDate, nextState, type NextState } from '../../domain/schedule';
+import type { TrainingLog } from '../../domain/types';
+import { logService, planService } from '../../services';
+import { Tag } from '../components';
+import { DayActions } from '../DayActions';
+import { useLoad } from '../hooks';
+import { logDayHref, logHref, sessionHref } from '../route';
 
 const NOTICE_KEY = 'rhinowlifts.storageNotice';
+const t = strings.today;
 
 function noticeSeen() {
   try {
@@ -12,7 +20,73 @@ function noticeSeen() {
   }
 }
 
+function useToday() {
+  const [today, setToday] = useState(() => todayLocal());
+  useEffect(() => {
+    // An installed app can stay open past midnight.
+    const refresh = () => setToday(todayLocal());
+    document.addEventListener('visibilitychange', refresh);
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.clearInterval(timer);
+    };
+  }, []);
+  return today;
+}
+
+function LogCard({ log, state, today, reload }: { log: TrainingLog; state: NextState; today: string; reload: () => void }) {
+  const day = state.kind === 'done' ? undefined : findDay(log, state.item.dayId);
+  return (
+    <section class="card" aria-label={log.name}>
+      <h2>
+        <a href={logHref(log.id)}>{log.name}</a>
+      </h2>
+      {state.kind === 'done' && (
+        <>
+          <p>{t.allDone}</p>
+          <button
+            type="button"
+            class="button"
+            onClick={() => void logService.setStatus(log.id, 'completed').then(reload)}
+          >
+            {t.markCompleted}
+          </button>
+        </>
+      )}
+      {state.kind === 'rest' && (
+        <>
+          <p>
+            <strong>{t.restDay}</strong>
+          </p>
+          <p class="muted">{t.nextWorkout(day?.day.label ?? '', formatDate(state.item.date))}</p>
+        </>
+      )}
+      {state.kind === 'due' && day && (
+        <>
+          <p>
+            <a class="item-link" href={logDayHref(log.id, day.day.id)}>
+              <strong>
+                {day.week.label} · {day.day.label}
+              </strong>
+            </a>
+          </p>
+          <p>
+            <Tag tone={state.timing === 'overdue' ? 'warm' : undefined}>
+              {state.timing === 'today' ? t.today : state.timing === 'overdue' ? t.overdue(state.daysLate) : t.upcoming}
+            </Tag>{' '}
+            <span class="muted">{t.plannedFor(formatDate(state.item.date))}</span>
+          </p>
+          <DayActions logId={log.id} dayId={day.day.id} planned={state.item.date} today={today} onChanged={reload} />
+        </>
+      )}
+    </section>
+  );
+}
+
 export function Today() {
+  const today = useToday();
+  const { data: logs, failed, reload } = useLoad(logService.list);
   const [message, setMessage] = useState<string>();
   const [showNotice, setShowNotice] = useState(() => !noticeSeen());
 
@@ -32,24 +106,56 @@ export function Today() {
       () => setMessage(strings.status.storageError),
     );
 
+  if (failed) return <p role="alert">{strings.status.storageError}</p>;
+  if (!logs) return null;
+
+  const active = logs.filter((l) => l.status === 'active');
+  const cards = active
+    .map((log) => ({ log, state: nextState(log, today) }))
+    .sort((a, b) => nextDate(a.state).localeCompare(nextDate(b.state)) || a.log.name.localeCompare(b.log.name));
+  const running = active.flatMap((log) =>
+    log.sessions.filter((s) => s.status === 'in-progress').map((session) => ({ log, session })),
+  );
+
   return (
     <>
       {showNotice && (
         <section class="card">
           <p>{strings.today.storageNotice}</p>
-          <button class="button secondary" onClick={dismiss}>
+          <button type="button" class="button secondary" onClick={dismiss}>
             {strings.today.dismiss}
           </button>
         </section>
       )}
-      <section class="card">
-        <p>{strings.today.noLog}</p>
-        <p class="muted">{strings.today.hint}</p>
-        <button class="button" onClick={() => void loadSample()}>
-          {strings.today.loadSample}
-        </button>
-        <p role="status">{message}</p>
-      </section>
+      {running.map(({ log, session }) => (
+        <section key={session.id} class="card resume" aria-label={t.resume}>
+          <h2>{t.resume}</h2>
+          <p>
+            {log.name} · {session.weekLabel} · {session.dayLabel}
+          </p>
+          <a class="button" href={sessionHref(session.id)}>
+            {t.resumeButton}
+          </a>
+        </section>
+      ))}
+      {cards.map(({ log, state }) => (
+        <LogCard key={log.id} log={log} state={state} today={today} reload={reload} />
+      ))}
+      {active.length === 0 && (
+        <section class="card">
+          <p>{t.noLog}</p>
+          <p class="muted">{t.hint}</p>
+          <div class="row wrap">
+            <a class="button" href="#/plans">
+              {t.choosePlan}
+            </a>
+            <button type="button" class="button secondary" onClick={() => void loadSample()}>
+              {t.loadSample}
+            </button>
+          </div>
+          <p role="status">{message}</p>
+        </section>
+      )}
     </>
   );
 }

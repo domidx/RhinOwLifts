@@ -2,17 +2,20 @@ import { useRef, useState } from 'preact/hooks';
 import { strings } from '../config/strings';
 import { formatIssue, type Issue } from '../domain/errors';
 import { MAX_BYTES, parseFile } from '../domain/importFile';
+import { progress } from '../domain/schedule';
 import { planWarnings } from '../domain/validate';
-import type { Plan } from '../domain/types';
-import { planService, storage } from '../services';
+import type { Plan, TrainingLog } from '../domain/types';
+import { logService, planService, storage } from '../services';
 import type { ImportMode } from '../services/planService';
 
 const t = strings.importUi;
 
-type Checked = { plan: Plan; warnings: string[]; exists: boolean };
+type Checked =
+  | { type: 'training-plan'; plan: Plan; warnings: string[]; exists: boolean }
+  | { type: 'training-log'; log: TrainingLog; warnings: string[]; exists: boolean };
 
 /** Import from a file, drag and drop or pasted text: parse, validate, summarise, resolve conflicts, confirm. */
-export function ImportPanel({ onDone }: { onDone: (plan: Plan) => void }) {
+export function ImportPanel({ onDone }: { onDone: () => void }) {
   const [text, setText] = useState('');
   const [issues, setIssues] = useState<Issue[]>([]);
   const [checked, setChecked] = useState<Checked>();
@@ -26,12 +29,18 @@ export function ImportPanel({ onDone }: { onDone: (plan: Plan) => void }) {
     setMessage('');
     const parsed = parseFile(source);
     if (!parsed.ok) return setIssues(parsed.issues);
-    if (parsed.type !== 'training-plan') return setIssues([{ path: '', message: strings.importErrors.logNotYet }]);
     setIssues([]);
     try {
-      const exists = (await storage.getPlan(parsed.value.id)) !== undefined;
+      const exists =
+        parsed.type === 'training-plan'
+          ? (await storage.getPlan(parsed.value.id)) !== undefined
+          : (await storage.getLog(parsed.value.id)) !== undefined;
       setMode(exists ? 'replace' : 'new');
-      setChecked({ plan: parsed.value, warnings: planWarnings(parsed.value), exists });
+      setChecked(
+        parsed.type === 'training-plan'
+          ? { type: parsed.type, plan: parsed.value, warnings: planWarnings(parsed.value), exists }
+          : { type: parsed.type, log: parsed.value, warnings: [], exists },
+      );
     } catch {
       setMessage(strings.status.storageError);
     }
@@ -47,10 +56,13 @@ export function ImportPanel({ onDone }: { onDone: (plan: Plan) => void }) {
   const confirm = async () => {
     if (!checked) return;
     try {
-      const saved = await planService.importPlan(checked.plan, mode);
+      const saved =
+        checked.type === 'training-plan'
+          ? await planService.importPlan(checked.plan, mode)
+          : await logService.importLog(checked.log, mode);
       setChecked(undefined);
       setMessage(t.done(saved.name));
-      onDone(saved);
+      onDone();
     } catch {
       setMessage(t.failed);
     }
@@ -115,11 +127,13 @@ export function ImportPanel({ onDone }: { onDone: (plan: Plan) => void }) {
         <div class="summary">
           <p>
             <strong>
-              {t.summary(
-                checked.plan.name,
-                checked.plan.weeks.length,
-                checked.plan.weeks.reduce((n, w) => n + w.days.filter((d) => d.rest !== true).length, 0),
-              )}
+              {checked.type === 'training-plan'
+                ? t.summary(
+                    checked.plan.name,
+                    checked.plan.weeks.length,
+                    checked.plan.weeks.reduce((n, w) => n + w.days.filter((d) => d.rest !== true).length, 0),
+                  )
+                : t.logSummary(checked.log.name, progress(checked.log).done, progress(checked.log).total)}
             </strong>
           </p>
           {checked.warnings.length > 0 && (

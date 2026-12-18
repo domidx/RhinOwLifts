@@ -18,3 +18,8 @@ These override `specification.md` where they differ.
 | Layout | Responsive: phone layout with bottom tabs, side rail from 900 px wide for computer browsers. |
 | Reordering (PLN-3) | Up and down buttons for now; drag handles are still to do (hardening). |
 | Plan normalisation (IMP-7) | Not yet; unknown fields are tolerated on import. |
+| Starting on another date (LOG-4) | Offered for any date other than the planned one, earlier or later. Shift moves every day without a session; the day being started keeps its planned date. |
+| Today rest day | Shown when the next unfinished day is in the future and the log has already begun; before its start date the log shows "Upcoming". |
+| Runner placeholder | Until milestone 4, Start creates the in-progress session (sets built from the plan copy) and opens a stub with Cancel; Today shows Resume for it. |
+| Log import | Training logs import like plans: Replace or Import as copy (new log id). |
+| LOG-6, LOG-7 | Editing upcoming days inside a log and refreshing from the plan are not built yet (Should/Could). |

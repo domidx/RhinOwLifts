@@ -3,6 +3,10 @@ import { pwa } from '../services/pwaService';
 import { useOnline, usePwa, useRoute } from './hooks';
 import { parseRoute, type Route } from './route';
 import { Data } from './screens/Data';
+import { LogDay } from './screens/LogDay';
+import { LogDetail } from './screens/LogDetail';
+import { Scheduler } from './screens/Scheduler';
+import { SessionStub } from './screens/SessionStub';
 import { History } from './screens/History';
 import { PlanDetail } from './screens/PlanDetail';
 import { Plans } from './screens/Plans';
@@ -13,8 +17,23 @@ import { Editor } from './editor/Editor';
 type Tab = keyof typeof strings.tabs;
 const TABS = Object.keys(strings.tabs) as Tab[];
 
-const tabOf = (route: Route): Tab =>
-  route.name === 'plan' || route.name === 'edit' ? 'plans' : route.name === 'data' ? 'settings' : route.name;
+const tabOf = (route: Route): Tab => {
+  switch (route.name) {
+    case 'plan':
+    case 'schedule':
+    case 'edit':
+      return 'plans';
+    case 'log':
+    case 'logDay':
+      return 'history';
+    case 'data':
+      return 'settings';
+    case 'session':
+      return 'today';
+    default:
+      return route.name;
+  }
+};
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
@@ -22,6 +41,14 @@ function Screen({ route }: { route: Route }) {
       return <Plans />;
     case 'plan':
       return <PlanDetail planId={route.planId} />;
+    case 'schedule':
+      return <Scheduler planId={route.planId} />;
+    case 'log':
+      return <LogDetail logId={route.logId} />;
+    case 'logDay':
+      return <LogDay logId={route.logId} dayId={route.dayId} />;
+    case 'session':
+      return <SessionStub sessionId={route.sessionId} />;
     case 'edit':
       return <Editor key={route.planId} planId={route.planId} edit={route.edit} />;
     case 'history':
@@ -43,7 +70,7 @@ export function App() {
 
   return (
     // Phones: top bar and bottom tabs. Wide screens: a side rail beside the content. The editor hides the bottom tabs on phones.
-    <div class={`shell${route.name === 'edit' ? ' immersive' : ''}`}>
+    <div class={`shell${route.name === 'edit' || route.name === 'session' ? ' immersive' : ''}`}>
       <nav class="tabs" aria-label="Main">
         <span class="brand">{strings.appName}</span>
         {TABS.map((key) => (
