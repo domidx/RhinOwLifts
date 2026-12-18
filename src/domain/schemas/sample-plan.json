@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "type": "training-plan",
+  "id": "6b1f1d3e-3c1a-4b6e-9a57-2f0d6a1b7c11",
+  "name": "Sample 3-day strength plan",
+  "description": "Two training weeks (the second a deload) and a one-day test week.",
+  "updatedAt": "2026-12-17T09:00:00Z",
+  "weekLengthDays": 7,
+  "defaults": { "restSec": { "min": 90, "max": 150 } },
+  "exercises": {
+    "snatch": {
+      "name": "Snatch",
+      "description": "Bar from the floor to overhead in one movement. Keep the bar close."
+    },
+    "back-squat": {
+      "name": "Back squat",
+      "description": "High bar, full depth.",
+      "defaultRestSec": { "min": 150, "max": 210 }
+    },
+    "clean-jerk": {
+      "name": "Clean & jerk",
+      "description": "One clean and one jerk per set, without putting the bar down.",
+      "parts": ["Clean", "Jerk"]
+    },
+    "front-squat": { "name": "Front squat" },
+    "ring-row": { "name": "Ring rows", "defaultRestSec": 60 },
+    "db-row": { "name": "One-arm dumbbell row", "perSide": true, "defaultRestSec": 60 }
+  },
+  "weeks": [
+    {
+      "label": "Week 1",
+      "kind": "normal",
+      "days": [
+        {
+          "label": "Day 1",
+          "exercises": [
+            { "exercise": "snatch", "sets": [{ "count": 6, "reps": 2, "weightKg": 50 }] },
+            {
+              "exercise": "back-squat",
+              "note": "Heavy",
+              "sets": [{ "count": 5, "reps": 5, "weightKg": 102.5 }]
+            }
+          ]
+        },
+        { "rest": true },
+        {
+          "label": "Day 2",
+          "exercises": [
+            { "exercise": "clean-jerk", "sets": [{ "count": 5, "reps": [1, 1], "weightKg": 65 }] },
+            { "exercise": "front-squat", "sets": [{ "count": { "min": 3, "max": 4 }, "reps": 5, "weightKg": 87.5 }] }
+          ]
+        },
+        { "rest": true },
+        {
+          "label": "Day 3",
+          "exercises": [
+            { "exercise": "ring-row", "sets": [{ "count": 3, "reps": { "min": 8, "max": 12 } }] },
+            { "exercise": "db-row", "sets": [{ "count": 3, "reps": { "min": 8, "max": 12 } }] },
+            {
+              "exercise": "back-squat",
+              "note": "Volume",
+              "sets": [{ "count": 4, "reps": 8, "weightKg": 90 }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Week 2 (deload)",
+      "kind": "deload",
+      "days": [
+        {
+          "label": "Day 1",
+          "exercises": [
+            { "exercise": "snatch", "sets": [{ "count": 4, "reps": 2, "weightKg": 50 }] },
+            { "exercise": "back-squat", "sets": [{ "count": 3, "reps": 5, "weightKg": 90 }] }
+          ]
+        },
+        { "rest": true },
+        {
+          "label": "Day 2",
+          "exercises": [
+            { "exercise": "clean-jerk", "sets": [{ "count": 3, "reps": [1, 1], "weightKg": 62.5 }] },
+            { "exercise": "front-squat", "sets": [{ "count": 3, "reps": 3, "weightKg": 77.5 }] }
+          ]
+        },
+        { "rest": true },
+        {
+          "label": "Day 3",
+          "exercises": [
+            { "exercise": "ring-row", "sets": [{ "count": 2, "reps": { "min": 8, "max": 12 } }] },
+            { "exercise": "db-row", "sets": [{ "count": 2, "reps": { "min": 8, "max": 12 } }] }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Test week",
+      "kind": "test",
+      "days": [
+        {
+          "label": "Squat test",
+          "exercises": [
+            {
+              "exercise": "back-squat",
+              "sets": [
+                { "type": "warmup", "reps": 3, "weightKg": 80 },
+                { "type": "warmup", "reps": 2, "weightKg": 100 },
+                { "type": "warmup", "reps": 1, "weightKg": 115 },
+                { "type": "attempt", "reps": 1, "weightKg": 140 },
+                { "type": "attempt", "reps": 1, "weightKg": 145 },
+                {
+                  "type": "attempt",
+                  "reps": 1,
+                  "weightKg": { "min": 147.5, "max": 150 },
+                  "note": "If 145 was fast"
+                },
+                {
+                  "type": "attempt",
+                  "reps": 1,
+                  "optional": true,
+                  "note": "Only if the 3rd was clearly fast"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

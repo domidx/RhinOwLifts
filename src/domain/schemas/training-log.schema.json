@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.invalid/training-log.v1.json",
+  "title": "Training log (schemaVersion 1)",
+  "type": "object",
+  "required": ["schemaVersion", "type", "id", "name", "planId", "startDate", "status", "plan", "schedule", "sessions", "updatedAt"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "type": { "const": "training-log" },
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "planId": { "type": "string", "minLength": 1 },
+    "planName": { "type": "string" },
+    "startDate": { "$ref": "#/$defs/Date" },
+    "status": { "enum": ["active", "completed", "abandoned"] },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "plan": {
+      "description": "Full copy of the plan taken when the log was scheduled. Every nested id is present. Upcoming days may be edited in the log without changing the plan.",
+      "$ref": "training-plan.v1.json"
+    },
+    "schedule": {
+      "description": "One entry per training day, in plan order. Rest days are the gaps between dates.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["dayId", "date"],
+        "properties": {
+          "dayId": { "type": "string", "minLength": 1 },
+          "date": { "$ref": "#/$defs/Date" }
+        }
+      }
+    },
+    "sessions": { "type": "array", "items": { "$ref": "#/$defs/Session" } }
+  },
+  "$defs": {
+    "Date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "Reps": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        {
+          "type": "object",
+          "required": ["min", "max"],
+          "properties": {
+            "min": { "type": "integer", "minimum": 0 },
+            "max": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        { "type": "array", "minItems": 2, "items": { "type": "integer", "minimum": 0 } }
+      ]
+    },
+    "Range": {
+      "oneOf": [
+        { "type": "number", "minimum": 0 },
+        {
+          "type": "object",
+          "required": ["min", "max"],
+          "properties": {
+            "min": { "type": "number", "minimum": 0 },
+            "max": { "type": "number", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Session": {
+      "type": "object",
+      "required": ["id", "dayId", "date", "status", "entries", "updatedAt"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "dayId": { "type": "string", "minLength": 1 },
+        "weekLabel": { "type": "string" },
+        "dayLabel": { "type": "string" },
+        "date": { "$ref": "#/$defs/Date" },
+        "status": { "enum": ["in-progress", "completed", "skipped", "superseded"] },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "finishedAt": { "type": "string", "format": "date-time" },
+        "note": { "type": "string" },
+        "sessionRpe": { "type": "number", "minimum": 1, "maximum": 10 },
+        "runner": { "$ref": "#/$defs/Runner" },
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/EntryResult" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Runner": {
+      "description": "Live workout state, kept only while a session is in progress. The countdown is running when restStartedAt is present.",
+      "type": "object",
+      "required": ["entryIndex", "setIndex"],
+      "properties": {
+        "entryIndex": { "type": "integer", "minimum": 0 },
+        "setIndex": { "type": "integer", "minimum": 0 },
+        "restStartedAt": { "type": "integer", "description": "Epoch milliseconds." },
+        "restMinSec": { "type": "number", "minimum": 0 },
+        "restMaxSec": { "type": "number", "minimum": 0 }
+      }
+    },
+    "EntryResult": {
+      "type": "object",
+      "required": ["exerciseId", "name", "sets"],
+      "properties": {
+        "exerciseId": { "type": "string" },
+        "name": { "type": "string" },
+        "skipped": { "type": "boolean" },
+        "note": { "type": "string" },
+        "sets": { "type": "array", "items": { "$ref": "#/$defs/SetResult" } }
+      }
+    },
+    "SetResult": {
+      "type": "object",
+      "required": ["type", "done"],
+      "properties": {
+        "type": { "enum": ["warmup", "work", "attempt"] },
+        "optional": { "type": "boolean" },
+        "extra": { "type": "boolean" },
+        "planned": {
+          "type": "object",
+          "properties": {
+            "reps": { "$ref": "#/$defs/Reps" },
+            "weightKg": { "$ref": "#/$defs/Range" }
+          }
+        },
+        "reps": {
+          "description": "Actual reps: an integer, or an array for a complex.",
+          "oneOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "array", "minItems": 2, "items": { "type": "integer", "minimum": 0 } }
+          ]
+        },
+        "weightKg": { "type": "number", "minimum": 0 },
+        "done": { "type": "boolean" },
+        "skipped": { "type": "boolean" },
+        "outcome": { "enum": ["made", "missed"] },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "intervalSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Seconds since the previous set of this session was completed (rest plus the set itself). Absent for the first set."
+        },
+        "rpe": { "type": "number", "minimum": 1, "maximum": 10 },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

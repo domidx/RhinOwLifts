@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { editHref, parseRoute, planHref } from '../../src/ui/route';
+
+describe('routes', () => {
+  it.each([
+    ['', { name: 'today' }],
+    ['nonsense', { name: 'today' }],
+    ['plans', { name: 'plans' }],
+    ['plans/p1', { name: 'plan', planId: 'p1' }],
+    ['plans/p1/schedule', { name: 'plan', planId: 'p1' }],
+    ['plans/p1/edit', { name: 'edit', planId: 'p1', edit: { view: 'overview' } }],
+    ['plans/p1/edit/library', { name: 'edit', planId: 'p1', edit: { view: 'library' } }],
+    ['plans/p1/edit/w/w1', { name: 'edit', planId: 'p1', edit: { view: 'week', weekId: 'w1' } }],
+    ['plans/p1/edit/w/w1/d/d1', { name: 'edit', planId: 'p1', edit: { view: 'day', weekId: 'w1', dayId: 'd1' } }],
+    ['plans/p1/edit/w/w1/d/d1/e/e1', { name: 'edit', planId: 'p1', edit: { view: 'entry', weekId: 'w1', dayId: 'd1', entryId: 'e1' } }],
+    ['plans/p1/edit/w', { name: 'edit', planId: 'p1', edit: { view: 'overview' } }],
+    ['history', { name: 'history' }],
+    ['settings', { name: 'settings' }],
+    ['settings/data', { name: 'data' }],
+    ['plans/%E0%A4%A', { name: 'plan', planId: '%E0%A4%A' }],
+  ])('%s', (route, expected) => {
+    expect(parseRoute(route)).toEqual(expected);
+  });
+
+  it('builds links that parse back', () => {
+    expect(parseRoute(planHref('a b').slice(2))).toEqual({ name: 'plan', planId: 'a b' });
+    expect(parseRoute(editHref('p', 'w', 'x').slice(2))).toMatchObject({ edit: { view: 'week', weekId: 'x' } });
+  });
+});

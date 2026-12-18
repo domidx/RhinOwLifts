@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.invalid/training-plan.v1.json",
+  "title": "Training plan (schemaVersion 1)",
+  "type": "object",
+  "required": ["schemaVersion", "type", "id", "name", "exercises", "weeks"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "type": { "const": "training-plan" },
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "weekLengthDays": { "type": "integer", "minimum": 1, "maximum": 28, "default": 7 },
+    "defaults": {
+      "type": "object",
+      "properties": { "restSec": { "$ref": "#/$defs/Range" } }
+    },
+    "exercises": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Za-z0-9_-]+$" },
+      "additionalProperties": { "$ref": "#/$defs/Exercise" }
+    },
+    "weeks": { "type": "array", "items": { "$ref": "#/$defs/Week" } }
+  },
+  "$defs": {
+    "Range": {
+      "description": "A number, or { min, max }. Semantic rule: min <= max.",
+      "oneOf": [
+        { "type": "number", "minimum": 0 },
+        {
+          "type": "object",
+          "required": ["min", "max"],
+          "properties": {
+            "min": { "type": "number", "minimum": 0 },
+            "max": { "type": "number", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PosIntRange": {
+      "description": "{ min, max } of whole numbers, both at least 1. Semantic rule: min <= max.",
+      "type": "object",
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "integer", "minimum": 1 },
+        "max": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "Count": {
+      "description": "Number of sets: a whole number, or { min, max }. With a range the first min sets are required and the rest are optional.",
+      "oneOf": [
+        { "type": "integer", "minimum": 1 },
+        { "$ref": "#/$defs/PosIntRange" }
+      ]
+    },
+    "Reps": {
+      "description": "An integer, a range, or an array of integers (a complex: one entry per exercise part).",
+      "oneOf": [
+        { "type": "integer", "minimum": 1 },
+        { "$ref": "#/$defs/PosIntRange" },
+        { "type": "array", "minItems": 2, "items": { "type": "integer", "minimum": 1 } }
+      ]
+    },
+    "Exercise": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "parts": { "type": "array", "minItems": 2, "items": { "type": "string", "minLength": 1 } },
+        "perSide": { "type": "boolean" },
+        "defaultRestSec": { "$ref": "#/$defs/Range" }
+      }
+    },
+    "Week": {
+      "type": "object",
+      "required": ["label", "days"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["normal", "deload", "test"], "default": "normal" },
+        "note": { "type": "string" },
+        "days": {
+          "description": "Consecutive calendar days of the week, starting at day 1. At most weekLengthDays entries; days after the last entry are rest days.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/Day" }
+        }
+      }
+    },
+    "Day": {
+      "oneOf": [
+        { "$ref": "#/$defs/TrainingDay" },
+        { "$ref": "#/$defs/RestDay" }
+      ]
+    },
+    "TrainingDay": {
+      "type": "object",
+      "required": ["label", "exercises"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" },
+        "rest": { "const": false },
+        "exercises": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ExerciseEntry" } }
+      }
+    },
+    "RestDay": {
+      "type": "object",
+      "required": ["rest"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "note": { "type": "string" },
+        "rest": { "const": true }
+      },
+      "additionalProperties": false
+    },
+    "ExerciseEntry": {
+      "type": "object",
+      "required": ["exercise", "sets"],
+      "properties": {
+        "id": { "type": "string" },
+        "exercise": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" },
+        "sets": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/SetGroup" } }
+      }
+    },
+    "SetGroup": {
+      "type": "object",
+      "required": ["reps"],
+      "properties": {
+        "type": { "enum": ["warmup", "work", "attempt"], "default": "work" },
+        "count": { "$ref": "#/$defs/Count", "default": 1 },
+        "reps": { "$ref": "#/$defs/Reps" },
+        "weightKg": { "$ref": "#/$defs/Range" },
+        "restSec": { "$ref": "#/$defs/Range" },
+        "optional": { "type": "boolean", "default": false },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}
