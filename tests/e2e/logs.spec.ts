@@ -92,13 +92,13 @@ test('offers to shift the remaining days when starting late, and can keep the da
   await page.getByRole('region', { name: 'Keep me' }).getByRole('button', { name: 'Start' }).click();
   await expect(page.getByRole('dialog')).toContainText(`This day was planned for ${formatDate(planned)}. Shift the remaining days 2 days later?`);
   await page.getByRole('button', { name: 'Keep dates' }).click();
-  await expect(page.getByRole('heading', { name: 'Workout', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start rest' })).toBeVisible();
 
   await page.goto('./#/today');
   await expect(page.getByRole('region', { name: 'Workout in progress' })).toContainText('Keep me');
   await page.getByRole('region', { name: 'Shift me' }).getByRole('button', { name: 'Start' }).click();
   await page.getByRole('button', { name: 'Shift', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Workout', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start rest' })).toBeVisible();
 
   await page.goto('./#/history');
   await page.getByRole('link', { name: 'Shift me' }).click();
@@ -112,7 +112,8 @@ test('offers to shift the remaining days when starting late, and can keep the da
   // A started day can be cancelled and goes back to planned.
   await page.goto('./#/today');
   await page.getByRole('region', { name: 'Workout in progress' }).first().getByRole('link', { name: 'Resume' }).click();
-  await page.getByRole('button', { name: 'Cancel this workout' }).click();
+  await page.getByRole('button', { name: 'Discard workout' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard workout' }).click();
   await expect(page.getByRole('region', { name: 'Keep me' }).getByRole('button', { name: 'Start' })).toBeVisible();
 });
 

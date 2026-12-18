@@ -1,6 +1,6 @@
 import { diffDays } from '../domain/dates';
 import { newId } from '../domain/ids';
-import { createLog, dayStatus, progress, shiftRemaining } from '../domain/schedule';
+import { createLog, currentSession, dayStatus, progress, shiftRemaining } from '../domain/schedule';
 import { skipSession, startSession } from '../domain/session';
 import type { Session, TrainingLog } from '../domain/types';
 import type { StorageProvider } from '../storage/StorageProvider';
@@ -77,9 +77,48 @@ export function createLogService(storage: StorageProvider) {
     /** Throws away an in-progress session, for example one started by mistake. */
     discardSession: (id: string, sessionId: string) =>
       change(id, (log) => ({
-        log: { ...log, sessions: log.sessions.filter((s) => s.id !== sessionId || s.status !== 'in-progress') },
+        log: {
+          ...log,
+          sessions: log.sessions.filter((s) => s.id !== sessionId || s.status !== 'in-progress'),
+          deletedSessions: [...(log.deletedSessions ?? []), { id: sessionId, deletedAt: new Date().toISOString() }],
+        },
         result: undefined,
       })),
+
+    /** Stores the latest state of one session. */
+    saveSession: (id: string, session: Session) =>
+      change(id, (log) => ({
+        log: { ...log, sessions: log.sessions.map((s) => (s.id === session.id ? session : s)) },
+        result: undefined,
+      })),
+
+    /**
+     * Runs a finished or skipped day again. The earlier session stays in the log as superseded, so it
+     * is not lost, and a new in-progress session takes its place.
+     */
+    redoDay: (id: string, dayId: string, date: string): Promise<Session> =>
+      change(id, (log) => {
+        const previous = currentSession(log, dayId);
+        if (!previous || previous.status === 'in-progress') throw new Error('Nothing to redo');
+        const session = startSession(log, dayId, date);
+        const sessions = log.sessions.map((s) => (s.id === previous.id ? { ...s, status: 'superseded' as const } : s));
+        return { log: { ...log, sessions: [...sessions, session] }, result: session };
+      }),
+
+    /** Takes a skipped day back to planned. The skipped session is recorded as deleted for sync. */
+    unskipDay: (id: string, dayId: string) =>
+      change(id, (log) => {
+        const skipped = currentSession(log, dayId);
+        if (skipped?.status !== 'skipped') return { log, result: undefined };
+        return {
+          log: {
+            ...log,
+            sessions: log.sessions.filter((s) => s.id !== skipped.id),
+            deletedSessions: [...(log.deletedSessions ?? []), { id: skipped.id, deletedAt: new Date().toISOString() }],
+          },
+          result: undefined,
+        };
+      }),
 
     async findSession(sessionId: string): Promise<{ log: TrainingLog; session: Session } | undefined> {
       for (const log of await storage.listLogs()) {

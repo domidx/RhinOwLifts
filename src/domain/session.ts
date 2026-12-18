@@ -1,17 +1,22 @@
 import { newId, type IdFactory } from './ids';
 import { findDay } from './schedule';
-import type { EntryResult, Plan, Session, SetGroup, SetResult, TrainingLog } from './types';
+import { resolveRest } from './rest';
+import type { EntryResult, Plan, Range, Session, SetGroup, SetResult, TrainingLog } from './types';
 import { hasKey } from './planEdit';
 
 /** One set per `count`; with a range, `min` required sets plus `max - min` optional extras. */
-export function setsFromGroup(group: SetGroup): SetResult[] {
+export function setsFromGroup(group: SetGroup, restSec?: Range): SetResult[] {
   const count = group.count ?? 1;
   const required = typeof count === 'number' ? count : count.min;
   const total = typeof count === 'number' ? count : count.max;
   return Array.from({ length: total }, (_, i) => ({
     type: group.type ?? 'work',
     ...(group.optional || i >= required ? { optional: true } : {}),
-    planned: { reps: group.reps, ...(group.weightKg === undefined ? {} : { weightKg: group.weightKg }) },
+    planned: {
+      reps: group.reps,
+      ...(group.weightKg === undefined ? {} : { weightKg: group.weightKg }),
+      ...(restSec === undefined ? {} : { restSec }),
+    },
     done: false,
   }));
 }
@@ -20,12 +25,17 @@ function entriesFor(plan: Plan, dayId: string): EntryResult[] {
   const days = plan.weeks.flatMap((w) => w.days).filter((d) => d.id === dayId && d.rest !== true);
   const day = days[0];
   if (!day || day.rest === true) return [];
-  return day.exercises.map((entry) => ({
-    exerciseId: entry.exercise,
-    name: (hasKey(plan.exercises, entry.exercise) && plan.exercises[entry.exercise]?.name) || entry.exercise,
-    ...(entry.note ? { note: entry.note } : {}),
-    sets: entry.sets.flatMap(setsFromGroup),
-  }));
+  return day.exercises.map((entry) => {
+    const exercise = hasKey(plan.exercises, entry.exercise) ? plan.exercises[entry.exercise] : undefined;
+    return {
+      exerciseId: entry.exercise,
+      name: exercise?.name || entry.exercise,
+      ...(entry.note ? { note: entry.note } : {}),
+      sets: entry.sets.flatMap((group) =>
+        setsFromGroup(group, resolveRest(group.restSec, exercise?.defaultRestSec, plan.defaults?.restSec)),
+      ),
+    };
+  });
 }
 
 function base(log: TrainingLog, dayId: string, date: string, make: IdFactory, now: string) {

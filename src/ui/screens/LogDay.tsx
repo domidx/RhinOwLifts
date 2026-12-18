@@ -1,11 +1,11 @@
-import { useCallback } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 import { strings } from '../../config/strings';
 import { formatDate, todayLocal } from '../../domain/dates';
 import { formatSets } from '../../domain/format';
 import { hasKey } from '../../domain/planEdit';
 import { currentSession, dayStatus, findDay } from '../../domain/schedule';
 import { logService } from '../../services';
-import { Crumbs } from '../components';
+import { ConfirmDialog, Crumbs } from '../components';
 import { DayActions } from '../DayActions';
 import { DayTag } from '../DayTag';
 import { useLoad } from '../hooks';
@@ -16,6 +16,7 @@ const t = strings.log;
 export function LogDay({ logId, dayId }: { logId: string; dayId: string }) {
   const load = useCallback(() => logService.get(logId), [logId]);
   const { data: log, failed, reload } = useLoad(load);
+  const [confirm, setConfirm] = useState<'redo' | 'discard'>();
   if (failed) return <p role="alert">{strings.status.storageError}</p>;
   if (log === undefined) return null;
   const found = findDay(log, dayId);
@@ -51,9 +52,46 @@ export function LogDay({ logId, dayId }: { logId: string; dayId: string }) {
           <DayActions logId={log.id} dayId={dayId} planned={planned} today={today} onChanged={reload} />
         )}
         {status === 'in-progress' && session && (
-          <a class="button" href={sessionHref(session.id)}>
-            {strings.today.resumeButton}
-          </a>
+          <div class="row wrap">
+            <a class="button" href={sessionHref(session.id)}>
+              {strings.today.resumeButton}
+            </a>
+            <button type="button" class="button danger" onClick={() => setConfirm('discard')}>
+              {t.discard}
+            </button>
+          </div>
+        )}
+        {(status === 'completed' || status === 'skipped') && session && log.status === 'active' && (
+          <div class="row wrap">
+            <button type="button" class="button secondary" onClick={() => setConfirm('redo')}>
+              {t.redo}
+            </button>
+            {status === 'skipped' && (
+              <button type="button" class="button secondary" onClick={() => void logService.unskipDay(log.id, dayId).then(reload)}>
+                {t.unskip}
+              </button>
+            )}
+          </div>
+        )}
+        {confirm === 'redo' && (
+          <ConfirmDialog
+            title={t.redoTitle}
+            message={t.redoMessage}
+            confirmLabel={t.redo}
+            onCancel={() => setConfirm(undefined)}
+            onConfirm={() =>
+              void logService.redoDay(log.id, dayId, today).then((s) => (window.location.hash = sessionHref(s.id)))
+            }
+          />
+        )}
+        {confirm === 'discard' && session && (
+          <ConfirmDialog
+            title={strings.session.discardTitle}
+            message={strings.session.discardMessage}
+            confirmLabel={t.discard}
+            onCancel={() => setConfirm(undefined)}
+            onConfirm={() => void logService.discardSession(log.id, session.id).then(() => { setConfirm(undefined); reload(); })}
+          />
         )}
       </section>
       <ol class="list">

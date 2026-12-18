@@ -15,6 +15,7 @@ export type Route =
   | { name: 'log'; logId: string }
   | { name: 'logDay'; logId: string; dayId: string }
   | { name: 'session'; sessionId: string }
+  | { name: 'summary'; sessionId: string }
   | { name: 'settings' }
   | { name: 'data' };
 
@@ -56,7 +57,8 @@ export function parseRoute(route: string): Route {
       }
       return { name: 'history' };
     case 'session':
-      return s[1] ? { name: 'session', sessionId: s[1] } : { name: 'today' };
+      if (!s[1]) return { name: 'today' };
+      return s[2] === 'summary' ? { name: 'summary', sessionId: s[1] } : { name: 'session', sessionId: s[1] };
     case 'settings':
       return s[1] === 'data' ? { name: 'data' } : { name: 'settings' };
     default:
@@ -72,3 +74,4 @@ export const editHref = (planId: string, ...segments: string[]) =>
 export const logHref = (logId: string) => `#/history/logs/${enc(logId)}`;
 export const logDayHref = (logId: string, dayId: string) => `#/history/logs/${enc(logId)}/days/${enc(dayId)}`;
 export const sessionHref = (sessionId: string) => `#/session/${enc(sessionId)}`;
+export const summaryHref = (sessionId: string) => `#/session/${enc(sessionId)}/summary`;

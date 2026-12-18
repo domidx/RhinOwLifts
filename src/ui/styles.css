@@ -14,18 +14,36 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #120e0f;
-    --surface: #1e1719;
-    --text: #f6eff0;
-    --muted: #c3b3b6;
-    --line: #3a2e31;
-    --fill: #a3243f;
-    --accent: #f29aaa;
-    --danger: #ff8a9b;
+  :root:not([data-theme='light']) {
+    --bg: #150b0e;
+    --surface: #221317;
+    --text: #f4ebed;
+    --muted: #c2adb2;
+    --line: #432630;
+    --fill: #8c1b36;
+    --accent: #d8707f;
+    --danger: #f2705f;
     --deload: #8ab8f0;
     --test: #f0c070;
   }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #150b0e;
+  --surface: #221317;
+  --text: #f4ebed;
+  --muted: #c2adb2;
+  --line: #432630;
+  --fill: #8c1b36;
+  --accent: #d8707f;
+  --danger: #f2705f;
+  --deload: #8ab8f0;
+  --test: #f0c070;
 }
 
 * {
@@ -622,5 +640,199 @@ input[type='date'] {
 
   .fields.wide {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Workout runner */
+.runner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 300px;
+}
+
+.runner-head h2 {
+  margin: 0;
+}
+
+.jump {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.jump-btn {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.jump-btn.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.jump-btn.finished {
+  opacity: 0.6;
+}
+
+.sets {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.set + .set {
+  border-top: 1px solid var(--line);
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.set.current .set-row {
+  border-left: 4px solid var(--accent);
+  padding-left: 8px;
+  font-weight: 700;
+}
+
+.set.done .set-row {
+  color: var(--muted);
+}
+
+.set-row small {
+  display: block;
+}
+
+.num-col {
+  width: 1.5em;
+  color: var(--muted);
+}
+
+.state {
+  min-width: 3em;
+  text-align: right;
+  color: var(--accent);
+}
+
+.set-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 12px 0;
+}
+
+.stepper-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.stepper .lbl {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.stepper .num {
+  width: 5rem;
+  min-height: 48px;
+  text-align: center;
+}
+
+.runner-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.countdown {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 36px;
+  color: var(--muted);
+}
+
+.countdown .time {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.countdown.ready .time,
+.countdown.ready .phase {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.countdown.over .time,
+.countdown.over .phase {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.button.big {
+  min-height: 64px;
+  font-size: 1.25rem;
+}
+
+.toast {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.stats dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.stats dd {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+@media (min-width: 900px) {
+  .runner-bar {
+    left: 232px;
   }
 }

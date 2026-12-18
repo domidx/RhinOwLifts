@@ -20,6 +20,17 @@ These override `specification.md` where they differ.
 | Plan normalisation (IMP-7) | Not yet; unknown fields are tolerated on import. |
 | Starting on another date (LOG-4) | Offered for any date other than the planned one, earlier or later. Shift moves every day without a session; the day being started keeps its planned date. |
 | Today rest day | Shown when the next unfinished day is in the future and the log has already begun; before its start date the log shows "Upcoming". |
-| Runner placeholder | Until milestone 4, Start creates the in-progress session (sets built from the plan copy) and opens a stub with Cancel; Today shows Resume for it. |
 | Log import | Training logs import like plans: Replace or Import as copy (new log id). |
 | LOG-6, LOG-7 | Editing upcoming days inside a log and refreshing from the plan are not built yet (Should/Could). |
+| Version number | `package.json` version is raised with each milestone (0.1.4 for milestone 4, 0.1.5 for 5, and so on) and shown in Settings. |
+| Dark theme | Burgundy-tinted dark palette (not pink). Theme setting: follow device, light or dark, via `data-theme`. |
+| Rest used per set | Resolved at session start (set group, then exercise default, then plan default) and stored as `planned.restSec`; the settings value is the last fallback and is applied when a set is completed. |
+| Rest countdown | Counts down from the maximum of the set just finished; neutral until the minimum, then "Ready when you are", then "Rest is over". State is written as text as well as colour. |
+| Beeps | Cues are scheduled on the Web Audio clock inside the tap that starts the rest, cancelled on every press, undo and exit, and re-planned when the app returns to the front. If the browser keeps audio suspended, a "Tap to enable sound" button appears; vibration fires from the on-screen tick. |
+| Attempt sets | Made and Missed buttons replace the single press (one tap instead of press then choose). |
+| Last set | The button reads "Finish workout", records the set, starts no rest and opens the summary. "End workout" leaves early; unfinished sets are saved as not done. |
+| Undo | Five seconds after a press, restoring the set and the previous countdown. |
+| Weight when the plan has none | Last weight used in this session, else in the latest completed session, shown as "Last time: X kg". |
+| Redo | The earlier session is kept in the log as `superseded`; a new in-progress session starts. |
+| Personal bests | Heaviest done work set (or made attempt) per exercise name, compared with earlier completed sessions; a first time is not a record. |
+| Update banner | Hidden while a workout is open, so the page never reloads mid-workout (PWA-3). |

@@ -12,6 +12,7 @@ describe('routes', () => {
     ['history/logs/l1/days/d1', { name: 'logDay', logId: 'l1', dayId: 'd1' }],
     ['history/logs', { name: 'history' }],
     ['session/s1', { name: 'session', sessionId: 's1' }],
+    ['session/s1/summary', { name: 'summary', sessionId: 's1' }],
     ['session', { name: 'today' }],
     ['plans/p1/edit', { name: 'edit', planId: 'p1', edit: { view: 'overview' } }],
     ['plans/p1/edit/library', { name: 'edit', planId: 'p1', edit: { view: 'library' } }],

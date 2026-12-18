@@ -32,7 +32,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['icons/*.png'],
+      includeAssets: ['icons/*.png', 'favicon.ico'],
       manifest: {
         name: 'RhinOwLifts',
         short_name: 'RhinOwLifts',
@@ -42,7 +42,7 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         theme_color: '#800020',
-        background_color: '#800020',
+        background_color: '#4f051a',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },

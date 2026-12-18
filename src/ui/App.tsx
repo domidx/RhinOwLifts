@@ -6,7 +6,8 @@ import { Data } from './screens/Data';
 import { LogDay } from './screens/LogDay';
 import { LogDetail } from './screens/LogDetail';
 import { Scheduler } from './screens/Scheduler';
-import { SessionStub } from './screens/SessionStub';
+import { Runner } from './runner/Runner';
+import { Summary } from './runner/Summary';
 import { History } from './screens/History';
 import { PlanDetail } from './screens/PlanDetail';
 import { Plans } from './screens/Plans';
@@ -29,6 +30,7 @@ const tabOf = (route: Route): Tab => {
     case 'data':
       return 'settings';
     case 'session':
+    case 'summary':
       return 'today';
     default:
       return route.name;
@@ -48,7 +50,9 @@ function Screen({ route }: { route: Route }) {
     case 'logDay':
       return <LogDay logId={route.logId} dayId={route.dayId} />;
     case 'session':
-      return <SessionStub sessionId={route.sessionId} />;
+      return <Runner sessionId={route.sessionId} />;
+    case 'summary':
+      return <Summary sessionId={route.sessionId} />;
     case 'edit':
       return <Editor key={route.planId} planId={route.planId} edit={route.edit} />;
     case 'history':
@@ -70,7 +74,7 @@ export function App() {
 
   return (
     // Phones: top bar and bottom tabs. Wide screens: a side rail beside the content. The editor hides the bottom tabs on phones.
-    <div class={`shell${route.name === 'edit' || route.name === 'session' ? ' immersive' : ''}`}>
+    <div class={`shell${route.name === 'edit' || route.name === 'session' || route.name === 'summary' ? ' immersive' : ''}`}>
       <nav class="tabs" aria-label="Main">
         <span class="brand">{strings.appName}</span>
         {TABS.map((key) => (
@@ -88,7 +92,7 @@ export function App() {
             </span>
           )}
         </header>
-        {updateReady && (
+        {updateReady && route.name !== 'session' && route.name !== 'summary' && (
           <div class="banner" role="status">
             <span>{strings.status.updateAvailable}</span>
             <button type="button" class="button" onClick={() => void pwa.applyUpdate()}>

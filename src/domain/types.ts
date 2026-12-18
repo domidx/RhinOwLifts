@@ -74,7 +74,8 @@ export interface SetResult {
   type: SetType;
   optional?: boolean;
   extra?: boolean;
-  planned?: { reps?: Reps; weightKg?: Range };
+  /** Copied from the plan when the session starts; `restSec` is the rest resolved for the set. */
+  planned?: { reps?: Reps; weightKg?: Range; restSec?: Range };
   reps?: number | number[];
   weightKg?: number;
   done: boolean;
