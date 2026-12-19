@@ -1,5 +1,6 @@
 // Pure state transitions of a workout. Every function returns a new session and never touches storage,
 // the clock or sound, so each rule can be tested on its own.
+import { exerciseKey } from './names';
 import { restBounds } from './rest';
 import type { EntryResult, Reps, Session, SetResult, Settings } from './types';
 
@@ -13,7 +14,7 @@ export interface Clock {
   nowIso: string;
 }
 
-/** Last weight used per exercise name, for sets whose plan gives no weight. */
+/** Last weight used per normalised exercise name (see `exerciseKey`), for sets whose plan gives no weight. */
 export type LastWeights = ReadonlyMap<string, number>;
 
 export const isPending = (entry: EntryResult, set: SetResult) => !entry.skipped && !set.done && !set.skipped;
@@ -103,7 +104,7 @@ export function effective(set: SetResult, entryName: string, last?: LastWeights)
   if (set.weightKg !== undefined) return { reps, weightKg: set.weightKg, weightFrom: 'actual' };
   const planned = defaultWeight(set.planned);
   if (planned !== undefined) return { reps, weightKg: planned, weightFrom: 'planned' };
-  const remembered = last?.get(entryName);
+  const remembered = last?.get(exerciseKey(entryName));
   return remembered === undefined ? { reps, weightFrom: 'none' } : { reps, weightKg: remembered, weightFrom: 'last' };
 }
 
@@ -113,7 +114,7 @@ export function weightsInSession(session: Session, base?: LastWeights): LastWeig
   for (const entry of session.entries) {
     const done = entry.sets.filter((s) => s.done && s.type !== 'warmup' && s.weightKg !== undefined);
     const last = done.at(-1);
-    if (last?.weightKg !== undefined) map.set(entry.name, last.weightKg);
+    if (last?.weightKg !== undefined) map.set(exerciseKey(entry.name), last.weightKg);
   }
   return map;
 }

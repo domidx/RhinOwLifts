@@ -836,3 +836,75 @@ input[type='date'] {
     left: 232px;
   }
 }
+
+/* History */
+.dim {
+  opacity: 0.6;
+}
+
+.group {
+  margin: 8px 0 16px;
+}
+
+.group > summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.set-row.static {
+  cursor: default;
+}
+
+.set-row.static .button {
+  min-height: 48px;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+}
+
+.chart .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart .axis {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.chart .line {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.chart .dot {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.set-row.static {
+  flex-wrap: wrap;
+}
+
+.set-row.static > .grow {
+  flex: 1 1 11rem;
+}
+
+.group > summary::before {
+  content: '▸';
+  color: var(--accent);
+}
+
+.group[open] > summary::before {
+  content: '▾';
+}

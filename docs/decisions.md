@@ -34,3 +34,15 @@ These override `specification.md` where they differ.
 | Redo | The earlier session is kept in the log as `superseded`; a new in-progress session starts. |
 | Personal bests | Heaviest done work set (or made attempt) per exercise name, compared with earlier completed sessions; a first time is not a record. |
 | Update banner | Hidden while a workout is open, so the page never reloads mid-workout (PWA-3). |
+| Beeps (changed after milestone 4) | Per end point: 30 s and 20 s before, then every second for the last 5 s (5, 4, 3, 2, 1), and the end tone. Spec section 7 and acceptance scenario 9 updated. |
+| Primary button label | "Resting…" from the press until the countdown reaches 0:00, then "Start rest" again. Label only: the button works the same in both states. |
+| Apply to remaining sets | On by default in the set editor on the day, as RUN-1 says. |
+| Exercise matching | By normalised name (trimmed, lower-case, single spaces) for personal bests, last weights, exercise history and the chart. |
+| Session list | History shows sessions grouped by log (most recently active log first, newest session first, first group open). Skipped, replaced (superseded) and in-progress sessions carry a tag; replaced ones are dimmed. |
+| Personal-best marker | One set per exercise: the heaviest done work set or made attempt across completed, non-replaced sessions; on a tie the first one to reach it. Shown on session detail and exercise history. |
+| Exercise history | Lists completed results newest first. The chart plots the heaviest counted set per day and appears from two workouts. |
+| Editing a past session | Reps, weight, done or not done, RPE per set and the session note. Skipping and redoing live on the day page. In-progress sessions are edited in the runner. |
+| Deleting a session | Allowed for any session, with confirmation; the log records it in `deletedSessions`. |
+| Current maxes (HIS-6) | Panel on the log overview: heaviest made attempt per lift in the log's test weeks. |
+| Calendar view (HIS-7) | Not built (Could). |
+

@@ -9,7 +9,7 @@ import { ConfirmDialog, Crumbs } from '../components';
 import { DayActions } from '../DayActions';
 import { DayTag } from '../DayTag';
 import { useLoad } from '../hooks';
-import { logHref, sessionHref } from '../route';
+import { logHref, sessionDetailHref, sessionHref } from '../route';
 
 const t = strings.log;
 
@@ -60,6 +60,11 @@ export function LogDay({ logId, dayId }: { logId: string; dayId: string }) {
               {t.discard}
             </button>
           </div>
+        )}
+        {(status === 'completed' || status === 'skipped') && session && (
+          <p>
+            <a href={sessionDetailHref(session.id)}>{strings.sessionDetail.viewSession}</a>
+          </p>
         )}
         {(status === 'completed' || status === 'skipped') && session && log.status === 'active' && (
           <div class="row wrap">

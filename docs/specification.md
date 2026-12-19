@@ -282,7 +282,7 @@ Plan values are defaults only. The user can change them at any moment, before or
 
 - one beep 30 seconds before E,
 - one beep 20 seconds before E,
-- one beep every second for the last 10 seconds before E (10, 9, … 1),
+- one beep every second for the last 5 seconds before E (5, 4, 3, 2, 1),
 - a longer, higher-pitched end tone at E.
 
 Beeps whose time falls at or before the start of the rest are dropped. Beeps that land on the same second are merged into one. There are no beeps in negative time. Because the countdown restarts at the end of every set, beeps can sound while the next set is being performed if the lifter starts early; that is accepted.
@@ -293,13 +293,15 @@ Worked example, minimum 60 s and maximum 120 s:
 | --- | --- | --- |
 | 30 s | 1:30 | Beep (30 s before the minimum) |
 | 40 s | 1:20 | Beep (20 s before the minimum) |
-| 50–59 s | 1:10–1:01 | Beep every second |
+| 55–59 s | 1:05–1:01 | Beep every second |
 | 60 s | 1:00 | End tone: minimum reached, state turns green |
 | 90 s | 0:30 | Beep (30 s before the maximum) |
 | 100 s | 0:20 | Beep (20 s before the maximum) |
-| 110–119 s | 0:10–0:01 | Beep every second |
+| 115–119 s | 0:05–0:01 | Beep every second |
 | 120 s | 0:00 | End tone: maximum reached, state turns amber |
 | after 120 s | −0:01 and below | Silent; keeps counting until the next press |
+
+**Button label.** The primary button reads “Start rest” when no rest is running. From the press until the countdown reaches 0:00 it reads “Resting…”, and after that it reads “Start rest” again. Only the label changes: the button can be pressed at any time and always marks the current set done and restarts the rest.
 
 **Controls (Could).** +15 s and −15 s buttons shift both the minimum and maximum for the current rest and rebuild the beep schedule. Not needed for v1.
 
@@ -487,8 +489,8 @@ The sample plan in Appendix B has 3 weeks and 7 training days: week 1 (3 days), 
 5. **Plan edits do not touch logs.** After scheduling, change a weight in the plan. The existing log still shows the old weight. A log scheduled afterwards shows the new one.
 6. **Several logs.** Schedule the sample plan twice with different names and start times. Both appear on Today, and on a day when both are planned both are listed.
 7. **Late start and shift.** Start Day 1 two days after its planned date. The app offers to shift the remaining days by 2 days. Shift moves every unfinished day; Keep leaves the dates.
-8. **One button per set.** The runner shows one button, Start rest. Pressing it after set 1 marks the set done and starts a countdown from the maximum rest. The countdown keeps running, and goes negative if the maximum passes, while set 2 is performed. Pressing again at the end of set 2 restarts it from the maximum.
-9. **Rest beeps.** With min 60 s and max 120 s the beeps sound at elapsed 30 s, 40 s, every second from 50 to 59 s, the end tone at 60 s, then 90 s, 100 s, every second from 110 to 119 s and the end tone at 120 s. The end tones are longer and higher than the beeps. After 120 s the display goes negative and stays silent. With min equal to max (90 s) there is one sequence ending at 90 s.
+8. **One button per set.** The runner shows one button, Start rest. While a rest is counting down (before 0:00) its label reads “Resting…”, and it goes back to “Start rest” at 0:00; pressing it works the same in both states. Pressing it after set 1 marks the set done and starts a countdown from the maximum rest. The countdown keeps running, and goes negative if the maximum passes, while set 2 is performed. Pressing again at the end of set 2 restarts it from the maximum.
+9. **Rest beeps.** With min 60 s and max 120 s the beeps sound at elapsed 30 s, 40 s, every second from 55 to 59 s, the end tone at 60 s, then 90 s, 100 s, every second from 115 to 119 s and the end tone at 120 s. The end tones are longer and higher than the beeps. After 120 s the display goes negative and stays silent. With min equal to max (90 s) there is one sequence ending at 90 s.
 10. **Timer survives interruption.** Start a rest, switch to another app for 45 seconds, return: the display shows the correct time, no missed beeps are replayed and later beeps still sound. Reload the page mid-rest: the countdown continues from the stored start time.
 11. **Changes on the day.** On a set planned at 102.5 kg, change the weight to 100 kg with “apply to remaining sets”: the remaining sets show 100 kg, and History shows planned 102.5 and actual 100. Add an extra set, remove an unfinished set, and change the reps of a done set. For a plan with 3 to 4 sets, the fourth set is optional and has Skip.
 12. **Skip an exercise.** After set 2 of 5, tap Skip on the exercise: sets 3 to 5 stay not done, the next exercise opens and the countdown is unaffected.

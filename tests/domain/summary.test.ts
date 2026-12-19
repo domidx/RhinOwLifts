@@ -43,6 +43,6 @@ describe('personal bests and last weights', () => {
   });
   it('remembers the last weight per exercise from completed sessions', () => {
     const newer = sess('new', [e('Squat', [set({ weightKg: 90 }), set({ type: 'warmup', weightKg: 20 })])], { finishedAt: '2026-12-10T10:00:00Z' });
-    expect(lastWeights([log(newer, old, superseded)]).get('Squat')).toBe(90);
+    expect(lastWeights([log(newer, old, superseded)]).get('squat')).toBe(90);
   });
 });

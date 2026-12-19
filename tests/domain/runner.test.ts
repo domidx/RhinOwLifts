@@ -39,7 +39,7 @@ describe('completeSet', () => {
   });
   it('falls back to the last weight when the plan gives none', () => {
     const e = entry('Row', [work({ planned: { reps: 8 } })]);
-    const s = press(session([e]), 1, { last: new Map([['Row', 20]]) });
+    const s = press(session([e]), 1, { last: new Map([['row', 20]]) });
     expect(s.entries[0]!.sets[0]!.weightKg).toBe(20);
   });
   it('uses the setting when no rest is planned', () => {

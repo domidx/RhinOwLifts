@@ -52,18 +52,22 @@ async function startDay1(page: Page, name = 'Runner log') {
 
 const beeps = (page: Page) => page.evaluate(() => (window as unknown as { __beeps: { t: number; f: number }[] }).__beeps);
 const timer = (page: Page) => page.getByRole('timer');
+/** The big button keeps its place while its label changes between Start rest and Resting…. */
+const primary = (page: Page) => page.locator('.runner-bar .button.big');
 
 test('runs a whole day with one button and saves it', async ({ page }) => {
   await startDay1(page);
   await expect(timer(page)).toContainText('No rest running');
 
   // The first press starts a rest of 90 to 150 s (the plan default): beeps at both ends.
-  await page.getByRole('button', { name: 'Start rest' }).click();
+  await expect(primary(page)).toHaveText('Start rest');
+  await primary(page).click();
+  await expect(primary(page)).toHaveText('Resting…');
   await expect(timer(page)).not.toContainText('No rest running');
-  await expect.poll(async () => (await beeps(page)).length).toBe(26);
+  await expect.poll(async () => (await beeps(page)).length).toBe(16);
   const first = await beeps(page);
   expect(first.filter((b) => b.f > 1000).map((b) => Math.round(b.t))).toEqual([90, 150]);
-  expect(first.filter((b) => b.f < 1000).map((b) => Math.round(b.t)).slice(0, 3)).toEqual([60, 70, 80]);
+  expect(first.filter((b) => b.f < 1000).map((b) => Math.round(b.t)).slice(0, 3)).toEqual([60, 70, 85]);
   await expect(page.getByText('Set 1 done')).toBeVisible();
   await shot(page, 'runner-phone');
 
@@ -73,7 +77,7 @@ test('runs a whole day with one button and saves it', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Edit set 1:.*to do/ })).toBeVisible();
 
   for (let i = 0; i < 80 && (await page.getByRole('button', { name: 'Finish workout' }).count()) === 0; i++) {
-    await page.getByRole('button', { name: 'Start rest' }).click();
+    await primary(page).click();
     await page.waitForTimeout(25);
   }
   await page.getByRole('button', { name: 'Finish workout' }).click();
@@ -91,14 +95,33 @@ test('runs a whole day with one button and saves it', async ({ page }) => {
 
 test('keeps the rest running after a reload and resumes the workout', async ({ page }) => {
   await startDay1(page, 'Reload log');
-  await page.getByRole('button', { name: 'Start rest' }).click();
+  await primary(page).click();
   await expect(page.getByText('Set 1 done')).toBeVisible();
   await page.waitForTimeout(300); // the write to storage is asynchronous
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Start rest' })).toBeVisible();
+  await expect(primary(page)).toHaveText('Resting…');
   await expect(timer(page)).not.toContainText('No rest running');
   await expect(page.getByRole('button', { name: /^Edit set 1:.*done/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Edit set 2:/ })).toHaveAttribute('aria-current', 'true');
+});
+
+test('shows Resting… until the countdown reaches zero, and the button works throughout', async ({ page }) => {
+  await page.clock.install();
+  await startDay1(page, 'Label log');
+  await primary(page).click();
+  await expect(primary(page)).toHaveText('Resting…');
+  await page.clock.fastForward(100_000); // past the minimum (90 s), before the maximum (150 s)
+  await expect(page.getByText('Ready when you are')).toBeVisible();
+  await expect(primary(page)).toHaveText('Resting…');
+  await page.clock.fastForward(60_000); // past the maximum
+  await expect(page.getByText('Rest is over')).toBeVisible();
+  await expect(primary(page)).toHaveText('Start rest');
+  // Pressing during a rest still works: it marks the set done and restarts the rest.
+  await primary(page).click();
+  await expect(primary(page)).toHaveText('Resting…');
+  await primary(page).click();
+  await expect(page.getByRole('button', { name: /^Edit set 2:.*done/ })).toBeVisible();
+  await expect(primary(page)).toHaveText('Resting…');
 });
 
 test('edits a weight for the remaining sets, adds a set and skips an exercise', async ({ page }) => {

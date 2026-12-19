@@ -96,4 +96,43 @@ describe('logService', () => {
     await expect(logs.rename('gone', 'x')).rejects.toThrow('not found');
     await expect(logs.create('gone', 'x', '2027-01-04')).rejects.toThrow('not found');
   });
+
+  it('saves a session, redoes a day, undoes a skip, discards and deletes with a record for sync', async () => {
+    const { logs, plan } = await setup();
+    const log = await logs.create(plan.id, 'L', '2027-01-04');
+    const [d1, d2, d3] = log.schedule;
+
+    // Start, save, finish.
+    const started = await logs.startDay(log.id, d1!.dayId, d1!.date, false);
+    await logs.saveSession(log.id, { ...started, status: 'completed', finishedAt: started.startedAt!, note: 'ok' });
+    expect((await logs.get(log.id))!.sessions[0]).toMatchObject({ status: 'completed', note: 'ok' });
+
+    // Redo: the old session stays as superseded, a new one is in progress.
+    const redo = await logs.redoDay(log.id, d1!.dayId, d1!.date);
+    const sessions = (await logs.get(log.id))!.sessions;
+    expect(sessions.map((x) => x.status)).toEqual(['superseded', 'in-progress']);
+    expect(redo.entries[0]!.sets.every((x) => !x.done)).toBe(true);
+    await expect(logs.redoDay(log.id, d1!.dayId, d1!.date)).rejects.toThrow('Nothing to redo');
+    await expect(logs.redoDay(log.id, d3!.dayId, d3!.date)).rejects.toThrow('Nothing to redo');
+
+    // Discard the in-progress run: the superseded one is current again, and a tombstone is kept.
+    await logs.discardSession(log.id, redo.id);
+    let stored = (await logs.get(log.id))!;
+    expect(stored.sessions.map((x) => x.status)).toEqual(['superseded']);
+    expect(stored.deletedSessions?.map((x) => x.id)).toEqual([redo.id]);
+
+    // Skip and unskip.
+    const skipped = await logs.skipDay(log.id, d2!.dayId, d2!.date, 'busy');
+    await logs.unskipDay(log.id, d2!.dayId);
+    stored = (await logs.get(log.id))!;
+    expect(stored.sessions.some((x) => x.id === skipped.id)).toBe(false);
+    expect(stored.deletedSessions?.map((x) => x.id)).toContain(skipped.id);
+    await logs.unskipDay(log.id, d2!.dayId); // nothing to undo: no error
+
+    // Delete any session.
+    await logs.removeSession(log.id, stored.sessions[0]!.id);
+    stored = (await logs.get(log.id))!;
+    expect(stored.sessions).toEqual([]);
+    expect(stored.deletedSessions).toHaveLength(3);
+  });
 });

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'preact/hooks';
 import { strings } from '../../config/strings';
 import { formatDate, todayLocal } from '../../domain/dates';
 import { exportFileName, serialize } from '../../domain/exportFile';
+import { currentMaxes } from '../../domain/history';
 import { dayStatus, progress, weekComplete } from '../../domain/schedule';
 import { logService } from '../../services';
 import { ConfirmDialog, Crumbs, Dialog, Tag } from '../components';
@@ -35,6 +36,7 @@ export function LogDetail({ logId }: { logId: string }) {
       setError(strings.status.storageError);
     }
   };
+  const maxes = currentMaxes(log);
   const dateOf = new Map(log.schedule.map((i) => [i.dayId, i.date]));
 
   return (
@@ -90,6 +92,19 @@ export function LogDetail({ logId }: { logId: string }) {
         </div>
         {error && <p role="alert">{error}</p>}
       </section>
+      {maxes.length > 0 && (
+        <section class="card" aria-labelledby="maxes">
+          <h3 id="maxes">{strings.sessionDetail.maxesTitle}</h3>
+          <p class="muted">{strings.sessionDetail.maxesHint}</p>
+          <ul>
+            {maxes.map((m) => (
+              <li key={m.name}>
+                {m.name}: <strong>{m.weightKg} kg</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {log.plan.weeks.map((week) => {
         const trainingDays = week.days.filter((d) => d.rest !== true);
         return (

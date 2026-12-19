@@ -6,6 +6,8 @@ import { Data } from './screens/Data';
 import { LogDay } from './screens/LogDay';
 import { LogDetail } from './screens/LogDetail';
 import { Scheduler } from './screens/Scheduler';
+import { ExerciseHistory } from './screens/ExerciseHistory';
+import { SessionDetail } from './screens/SessionDetail';
 import { Runner } from './runner/Runner';
 import { Summary } from './runner/Summary';
 import { History } from './screens/History';
@@ -26,6 +28,8 @@ const tabOf = (route: Route): Tab => {
       return 'plans';
     case 'log':
     case 'logDay':
+    case 'sessionDetail':
+    case 'exercise':
       return 'history';
     case 'data':
       return 'settings';
@@ -47,6 +51,10 @@ function Screen({ route }: { route: Route }) {
       return <Scheduler planId={route.planId} />;
     case 'log':
       return <LogDetail logId={route.logId} />;
+    case 'sessionDetail':
+      return <SessionDetail sessionId={route.sessionId} />;
+    case 'exercise':
+      return <ExerciseHistory exerciseKey={route.key} />;
     case 'logDay':
       return <LogDay logId={route.logId} dayId={route.dayId} />;
     case 'session':

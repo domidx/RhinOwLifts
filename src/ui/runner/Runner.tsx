@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { strings } from '../../config/strings';
 import { beepOffsets } from '../../domain/beeps';
 import { formatReps } from '../../domain/format';
+import { exerciseKey } from '../../domain/names';
 import { hasKey } from '../../domain/planEdit';
 import { formatCountdown, formatElapsed, restPhase } from '../../domain/rest';
 import * as r from '../../domain/runner';
@@ -61,7 +62,7 @@ function Workout({ log, initial, last }: { log: TrainingLog; initial: Session; l
   const [saveError, setSaveError] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [editing, setEditing] = useState<Editing>();
-  const [applyAll, setApplyAll] = useState(false);
+  const [applyAll, setApplyAll] = useState(true);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [undo, setUndo] = useState<{ prev: Session; label: string }>();
   const undoTimer = useRef<number>();
@@ -305,7 +306,7 @@ function Workout({ log, initial, last }: { log: TrainingLog; initial: Session; l
           </div>
         ) : (
           <button type="button" class="button primary big" onClick={() => press()}>
-            {!cur || lastSet ? t.finish : t.startRest}
+            {!cur || lastSet ? t.finish : phase === 'waiting' || phase === 'ready' ? t.resting : t.startRest}
           </button>
         )}
       </div>
@@ -315,7 +316,7 @@ function Workout({ log, initial, last }: { log: TrainingLog; initial: Session; l
           title={t.editSet(editing.setIndex + 1)}
           onClose={() => {
             setEditing(undefined);
-            setApplyAll(false);
+            setApplyAll(true);
           }}
         >
           <p class="muted">{editEntry.name}</p>
@@ -415,6 +416,6 @@ function badges(set: SetResult): string[] {
 
 function lastHint(set: SetResult, name: string, last: r.LastWeights): string | undefined {
   if (set.weightKg !== undefined || r.defaultWeight(set.planned) !== undefined) return undefined;
-  const kg = last.get(name);
+  const kg = last.get(exerciseKey(name));
   return kg === undefined ? undefined : t.lastWeight(String(kg));
 }

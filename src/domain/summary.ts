@@ -1,3 +1,4 @@
+import { exerciseKey } from './names';
 import type { LastWeights } from './runner';
 import type { EntryResult, Plan, Session, SetResult, TrainingLog } from './types';
 
@@ -48,7 +49,7 @@ const best = (entry: EntryResult): number | undefined => {
   return weights.length ? Math.max(...weights) : undefined;
 };
 
-/** Heaviest weight per exercise name across completed sessions, ignoring superseded ones. */
+/** Heaviest weight per normalised exercise name across completed sessions, ignoring superseded ones. */
 export function bestsByExercise(logs: TrainingLog[], exceptSessionId?: string): Map<string, number> {
   const map = new Map<string, number>();
   for (const log of logs)
@@ -56,7 +57,7 @@ export function bestsByExercise(logs: TrainingLog[], exceptSessionId?: string): 
       if (s.id === exceptSessionId || s.status !== 'completed') continue;
       for (const e of s.entries) {
         const b = best(e);
-        if (b !== undefined && b > (map.get(e.name) ?? -Infinity)) map.set(e.name, b);
+        if (b !== undefined && b > (map.get(exerciseKey(e.name)) ?? -Infinity)) map.set(exerciseKey(e.name), b);
       }
     }
   return map;
@@ -68,7 +69,7 @@ export function personalBests(session: Session, logs: TrainingLog[]): { name: st
   const result: { name: string; weightKg: number }[] = [];
   for (const e of session.entries) {
     const b = best(e);
-    const before = earlier.get(e.name);
+    const before = earlier.get(exerciseKey(e.name));
     if (b !== undefined && before !== undefined && b > before) result.push({ name: e.name, weightKg: b });
   }
   return result;
@@ -84,7 +85,7 @@ export function lastWeights(logs: TrainingLog[], exceptSessionId?: string): Last
   for (const s of sessions)
     for (const e of s.entries) {
       const w = e.sets.filter((x) => x.done && x.type !== 'warmup' && x.weightKg !== undefined).at(-1)?.weightKg;
-      if (w !== undefined) map.set(e.name, w);
+      if (w !== undefined) map.set(exerciseKey(e.name), w);
     }
   return map;
 }

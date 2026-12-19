@@ -85,6 +85,17 @@ export function createLogService(storage: StorageProvider) {
         result: undefined,
       })),
 
+    /** Deletes a session of any status; the log keeps a record of it so that sync cannot bring it back. */
+    removeSession: (id: string, sessionId: string) =>
+      change(id, (log) => ({
+        log: {
+          ...log,
+          sessions: log.sessions.filter((s) => s.id !== sessionId),
+          deletedSessions: [...(log.deletedSessions ?? []), { id: sessionId, deletedAt: new Date().toISOString() }],
+        },
+        result: undefined,
+      })),
+
     /** Stores the latest state of one session. */
     saveSession: (id: string, session: Session) =>
       change(id, (log) => ({
