@@ -908,3 +908,22 @@ input[type='date'] {
 .group[open] > summary::before {
   content: '▾';
 }
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.error {
+  color: var(--danger);
+}
+
+.sync-pill {
+  text-decoration: none;
+  color: var(--muted, inherit);
+}
+
+.sync-pill.warn {
+  color: var(--danger);
+}

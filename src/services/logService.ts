@@ -28,13 +28,15 @@ export const summariseLog = (log: TrainingLog): LogSummary => ({
 export function createLogService(storage: StorageProvider) {
   const stamp = (log: TrainingLog): TrainingLog => ({ ...log, updatedAt: new Date().toISOString() });
 
-  /** Read, change and write one log. Every change to a log goes through here. */
+  /** Read, change and write one log in a single transaction. Every change to a log goes through here. */
   async function change<T>(logId: string, fn: (log: TrainingLog) => { log: TrainingLog; result: T }): Promise<T> {
-    const log = await storage.getLog(logId);
-    if (!log) throw new Error('Log not found');
-    const { log: next, result } = fn(log);
-    await storage.saveLog(stamp(next));
-    return result;
+    let result: T;
+    await storage.updateLog(logId, (log) => {
+      const out = fn(log);
+      result = out.result;
+      return stamp(out.log);
+    });
+    return result!;
   }
 
   return {

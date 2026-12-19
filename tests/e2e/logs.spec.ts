@@ -91,6 +91,12 @@ test('offers to shift the remaining days when starting late, and can keep the da
 
   await page.getByRole('region', { name: 'Keep me' }).getByRole('button', { name: 'Start' }).click();
   await expect(page.getByRole('dialog')).toContainText(`This day was planned for ${formatDate(planned)}. Shift the remaining days 2 days later?`);
+  // Cancel starts nothing: the dialog closes and the day is still planned.
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/today/);
+  await expect(page.getByRole('region', { name: 'Keep me' }).getByText('Overdue by 2 days')).toBeVisible();
+  await page.getByRole('region', { name: 'Keep me' }).getByRole('button', { name: 'Start' }).click();
   await page.getByRole('button', { name: 'Keep dates' }).click();
   await expect(page.getByRole('button', { name: 'Start rest' })).toBeVisible();
 

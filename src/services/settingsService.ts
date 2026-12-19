@@ -26,6 +26,12 @@ export function createSettingsService(storage: StorageProvider) {
       });
       return loaded;
     },
+    /** Reads the stored settings again, after sync changed them. */
+    async reload(): Promise<void> {
+      current = await storage.getSettings();
+      applyTheme(current);
+      emit();
+    },
     async update(patch: Partial<Omit<Settings, 'updatedAt'>>): Promise<void> {
       current = { ...current, ...patch, updatedAt: new Date().toISOString() };
       applyTheme(current);

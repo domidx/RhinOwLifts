@@ -5,6 +5,7 @@ import { useSettings } from '../../services/settingsService';
 import { isIos, isStandalone, pwa } from '../../services/pwaService';
 import { Check, NumberField, Select } from '../fields';
 import { usePwa } from '../hooks';
+import { SyncCard } from '../SyncCard';
 
 const t = strings.settings;
 
@@ -73,6 +74,8 @@ export function Settings() {
           onChange={(theme) => set({ theme })}
         />
       </section>
+
+      <SyncCard />
 
       <section class="card">
         <a href="#/settings/data">{t.data}</a>

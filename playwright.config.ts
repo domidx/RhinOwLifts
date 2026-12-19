@@ -5,7 +5,7 @@ export default defineConfig({
   workers: 1,
   use: { ...devices['Pixel 7'], baseURL: 'http://localhost:4173/rhinowlifts/' },
   webServer: {
-    command: 'SW_MARKER_FILE=test-results-sw-marker node scripts/serve-subpath.mjs',
+    command: 'DIST_DIR=dist-e2e SW_MARKER_FILE=test-results-sw-marker node scripts/serve-subpath.mjs',
     url: 'http://localhost:4173/rhinowlifts/',
     reuseExistingServer: false,
   },

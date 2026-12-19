@@ -18,7 +18,7 @@ createServer(async (req, res) => {
   const file = normalize(path.slice(BASE.length) || 'index.html');
   if (file.startsWith('..')) return res.writeHead(404).end();
   try {
-    let body = await readFile(join('dist', file));
+    let body = await readFile(join(process.env.DIST_DIR ?? 'dist', file));
     // Lets the end-to-end test simulate a new deployment.
     if (file === 'sw.js' && process.env.SW_MARKER_FILE) {
       body += await readFile(process.env.SW_MARKER_FILE, 'utf8').catch(() => '');

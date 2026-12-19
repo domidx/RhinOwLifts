@@ -46,3 +46,16 @@ These override `specification.md` where they differ.
 | Current maxes (HIS-6) | Panel on the log overview: heaviest made attempt per lift in the log's test weeks. |
 | Calendar view (HIS-7) | Not built (Could). |
 
+| Starting early (after milestone 5) | The "Start on a different date?" dialog has Cancel, Keep dates and Shift. Cancel starts nothing. |
+| Drive files (milestone 6) | In the hidden app folder: `plan-<id>.json`, `log-<id>.json` and `settings.json` (a wrapper with `updatedAt`). A deletion is a small tombstone file under the same name, purged after 30 days. |
+| Sync triggers | App start (silent token), 5 s after a local change, when the app becomes visible, when the connection returns, "Sync now", and after the editor closes. A running workout is uploaded at most every 30 s. |
+| Merging | Plans: the later `updatedAt` wins, the other version is kept as a copy named "<name> (conflict YYYY-MM-DD)". Logs: sessions merge one by one by `updatedAt`; log-level fields (name, dates) come from the device that changed last. A rename can be lost when both devices change the same log. Settings: the later change wins. |
+| Edit versus deletion | A change made after the deletion keeps the item; otherwise the deletion wins. |
+| Missing in Drive | If a synced item is gone from Drive without a tombstone, it is uploaded again rather than deleted here. |
+| Plan in the editor | Sync leaves the open plan alone until the editor is closed. |
+| First sign-in | If both sides hold data: Merge (recommended), Use cloud data, or Use this device's data. The two destructive choices ask for confirmation. Cancel signs out. |
+| Sign-out | Keep the data here (default) or clear the device. Keeping forgets the sync bookkeeping, so the next sign-in counts as a first sign-in. |
+| Token handling | The access token lives in memory only. The account's email is remembered as a hint for silent renewal. If renewal fails, the status shows "Reconnect to sync" and one tap fixes it. |
+| Client ID | In `src/config/google.ts` (public by design). Empty means the app works offline-only and Settings says Google sign-in is not set up. |
+| End-to-end builds | `npm run e2e` builds `dist-e2e` with a fake client ID and stubs Google and Drive. The deployed `dist` never contains the fake ID. |
+| Version | 0.1.6. |

@@ -16,8 +16,10 @@ const csp = (): Plugin => ({
       attrs: {
         'http-equiv': 'Content-Security-Policy',
         content:
-          "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
-          "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
+          "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; " +
+          "style-src 'self' https://accounts.google.com/gsi/style; img-src 'self' data:; " +
+          "connect-src 'self' https://www.googleapis.com https://accounts.google.com; " +
+          "frame-src https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'none'",
       },
     },
   ],

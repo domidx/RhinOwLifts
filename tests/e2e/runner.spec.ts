@@ -154,6 +154,7 @@ test('uses the theme setting', async ({ page }) => {
   await page.goto('./#/settings');
   await page.getByLabel('Theme').selectOption('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.waitForTimeout(300); // let the save reach IndexedDB before reloading
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByLabel('Theme').selectOption('system');

@@ -57,6 +57,9 @@ export function DayActions(p: {
         <Dialog title={t.shiftTitle} onClose={() => setAsk(undefined)}>
           <p>{t.shiftQuestion(formatDate(p.planned), days)}</p>
           <div class="row end wrap">
+            <button type="button" class="button secondary" onClick={() => setAsk(undefined)}>
+              {strings.common.cancel}
+            </button>
             <button type="button" class="button secondary" onClick={() => void start(false)}>
               {t.keep}
             </button>

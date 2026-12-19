@@ -1,6 +1,6 @@
 {
   "name": "rhinowlifts",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "typecheck": "npm run gen && tsc --noEmit",
     "test": "npm run gen && vitest run --coverage",
-    "e2e": "playwright test"
+    "build:e2e": "node scripts/build-e2e.mjs",
+    "e2e": "npm run build:e2e && playwright test"
   },
   "dependencies": {
     "idb": "^8.0.4",

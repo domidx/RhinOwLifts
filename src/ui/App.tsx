@@ -1,5 +1,8 @@
 import { strings } from '../config/strings';
 import { pwa } from '../services/pwaService';
+import { syncService } from '../services';
+import { useSync } from '../sync/syncService';
+import { SyncPill } from './SyncCard';
 import { useOnline, usePwa, useRoute } from './hooks';
 import { parseRoute, type Route } from './route';
 import { Data } from './screens/Data';
@@ -77,8 +80,10 @@ function Screen({ route }: { route: Route }) {
 export function App() {
   const route = parseRoute(useRoute());
   const tab = tabOf(route);
+  const immersive = route.name === 'edit' || route.name === 'session' || route.name === 'summary';
   const online = useOnline();
   const { updateReady } = usePwa();
+  const { dataVersion } = useSync(syncService);
 
   return (
     // Phones: top bar and bottom tabs. Wide screens: a side rail beside the content. The editor hides the bottom tabs on phones.
@@ -99,6 +104,7 @@ export function App() {
               {strings.status.offline}
             </span>
           )}
+          <SyncPill />
         </header>
         {updateReady && route.name !== 'session' && route.name !== 'summary' && (
           <div class="banner" role="status">
@@ -109,7 +115,7 @@ export function App() {
           </div>
         )}
         <main>
-          <Screen route={route} />
+          <Screen key={immersive ? 'fixed' : dataVersion} route={route} />
         </main>
       </div>
     </div>

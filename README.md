@@ -39,6 +39,10 @@ On a plan, tap **Schedule**, name the log, pick a start date and review the date
 2. Open the installed app and tap **Load sample plan**.
 3. Turn on airplane mode, close the app and open it again: it starts, and the plan is under **Plans**.
 
+## Google sign-in and sync
+
+Optional. Without it the app works fully offline. To turn it on, follow [docs/google-cloud-setup.md](docs/google-cloud-setup.md) and paste your client ID into `src/config/google.ts`.
+
 ## Develop
 
 Needs Node 22.
