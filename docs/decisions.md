@@ -45,7 +45,6 @@ These override `specification.md` where they differ.
 | Deleting a session | Allowed for any session, with confirmation; the log records it in `deletedSessions`. |
 | Current maxes (HIS-6) | Panel on the log overview: heaviest made attempt per lift in the log's test weeks. |
 | Calendar view (HIS-7) | Not built (Could). |
-
 | Starting early (after milestone 5) | The "Start on a different date?" dialog has Cancel, Keep dates and Shift. Cancel starts nothing. |
 | Drive files (milestone 6) | In the hidden app folder: `plan-<id>.json`, `log-<id>.json` and `settings.json` (a wrapper with `updatedAt`). A deletion is a small tombstone file under the same name, purged after 30 days. |
 | Sync triggers | App start (silent token), 5 s after a local change, when the app becomes visible, when the connection returns, "Sync now", and after the editor closes. A running workout is uploaded at most every 30 s. |
