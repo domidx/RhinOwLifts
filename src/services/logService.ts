@@ -1,3 +1,4 @@
+import { refreshFromPlan } from '../domain/refresh';
 import { diffDays } from '../domain/dates';
 import { newId } from '../domain/ids';
 import { createLog, currentSession, dayStatus, progress, shiftRemaining } from '../domain/schedule';
@@ -53,6 +54,16 @@ export function createLogService(storage: StorageProvider) {
     setStatus: (id: string, status: TrainingLog['status']) =>
       change(id, (log) => ({ log: { ...log, status }, result: undefined })),
     remove: (id: string) => storage.deleteLog(id),
+    /** LOG-7. Returns how many days changed, or undefined when the plan no longer exists. */
+    async refreshFromPlan(id: string): Promise<number | undefined> {
+      const log = await storage.getLog(id);
+      const plan = log && (await storage.getPlan(log.planId));
+      if (!plan) return undefined;
+      return change(id, (current) => {
+        const r = refreshFromPlan(current, plan);
+        return { log: r.log, result: r.changed };
+      });
+    },
     shift: (id: string, days: number) =>
       change(id, (log) => ({ log: shiftRemaining(log, days), result: undefined })),
 

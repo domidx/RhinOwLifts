@@ -105,6 +105,7 @@ export function App() {
             </span>
           )}
           <SyncPill />
+          <img class="logo" src="./icons/icon-192.png" alt="" width="40" height="40" />
         </header>
         {updateReady && route.name !== 'session' && route.name !== 'summary' && (
           <div class="banner" role="status">

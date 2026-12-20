@@ -5,14 +5,16 @@ import { MAX_BYTES, parseFile } from '../domain/importFile';
 import { progress } from '../domain/schedule';
 import { planWarnings } from '../domain/validate';
 import type { Plan, TrainingLog } from '../domain/types';
-import { logService, planService, storage } from '../services';
+import type { Backup } from '../domain/backup';
+import { backupService, logService, planService, storage } from '../services';
 import type { ImportMode } from '../services/planService';
 
 const t = strings.importUi;
 
 type Checked =
   | { type: 'training-plan'; plan: Plan; warnings: string[]; exists: boolean }
-  | { type: 'training-log'; log: TrainingLog; warnings: string[]; exists: boolean };
+  | { type: 'training-log'; log: TrainingLog; warnings: string[]; exists: boolean }
+  | { type: 'backup'; backup: Backup; warnings: string[]; exists: boolean };
 
 /** Import from a file, drag and drop or pasted text: parse, validate, summarise, resolve conflicts, confirm. */
 export function ImportPanel({ onDone }: { onDone: () => void }) {
@@ -20,6 +22,7 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
   const [issues, setIssues] = useState<Issue[]>([]);
   const [checked, setChecked] = useState<Checked>();
   const [mode, setMode] = useState<ImportMode>('replace');
+  const [backupMode, setBackupMode] = useState<'merge' | 'replace'>('merge');
   const [dragging, setDragging] = useState(false);
   const [message, setMessage] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -31,6 +34,11 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
     if (!parsed.ok) return setIssues(parsed.issues);
     setIssues([]);
     try {
+      if (parsed.type === 'backup') {
+        setBackupMode('merge');
+        setChecked({ type: 'backup', backup: parsed.value, warnings: [], exists: false });
+        return;
+      }
       const exists =
         parsed.type === 'training-plan'
           ? (await storage.getPlan(parsed.value.id)) !== undefined
@@ -56,6 +64,13 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
   const confirm = async () => {
     if (!checked) return;
     try {
+      if (checked.type === 'backup') {
+        const done = await backupService.restore(checked.backup, backupMode);
+        setChecked(undefined);
+        setMessage(t.backupDone(done.plans, done.logs));
+        onDone();
+        return;
+      }
       const saved =
         checked.type === 'training-plan'
           ? await planService.importPlan(checked.plan, mode)
@@ -127,7 +142,9 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
         <div class="summary">
           <p>
             <strong>
-              {checked.type === 'training-plan'
+              {checked.type === 'backup'
+                ? t.backupSummary(checked.backup.plans.length, checked.backup.logs.length)
+                : checked.type === 'training-plan'
                 ? t.summary(
                     checked.plan.name,
                     checked.plan.weeks.length,
@@ -146,7 +163,21 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
               </ul>
             </>
           )}
-          {checked.exists && (
+          {checked.type === 'backup' && (
+            <fieldset>
+              <legend>{t.backupMode}</legend>
+              <label class="check">
+                <input type="radio" name="bmode" checked={backupMode === 'merge'} onChange={() => setBackupMode('merge')} />
+                <span>{t.backupMerge}</span>
+              </label>
+              <label class="check">
+                <input type="radio" name="bmode" checked={backupMode === 'replace'} onChange={() => setBackupMode('replace')} />
+                <span>{t.backupReplace}</span>
+              </label>
+              {backupMode === 'replace' && <p class="error">{t.backupReplaceWarn}</p>}
+            </fieldset>
+          )}
+          {checked.type !== 'backup' && checked.exists && (
             <fieldset>
               <legend>{t.conflictTitle}</legend>
               <label class="check">

@@ -18,9 +18,10 @@ export function LogDetail({ logId }: { logId: string }) {
   const load = useCallback(() => logService.get(logId), [logId]);
   const { data: log, failed, reload } = useLoad(load);
   const [name, setName] = useState<string>();
-  const [dialog, setDialog] = useState<'shift' | 'delete'>();
+  const [dialog, setDialog] = useState<'shift' | 'delete' | 'refresh'>();
   const [days, setDays] = useState(1);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   if (failed) return <p role="alert">{strings.status.storageError}</p>;
   if (log === undefined) return null;
@@ -65,6 +66,9 @@ export function LogDetail({ logId }: { logId: string }) {
           <button type="button" class="button secondary" disabled={remaining === 0} onClick={() => setDialog('shift')}>
             {t.shiftRemaining}
           </button>
+          <button type="button" class="button secondary" disabled={remaining === 0} onClick={() => setDialog('refresh')}>
+            {t.refresh}
+          </button>
           {log.status === 'active' ? (
             <>
               <button type="button" class="button secondary" onClick={guard(() => logService.setStatus(log.id, 'completed'))}>
@@ -91,6 +95,7 @@ export function LogDetail({ logId }: { logId: string }) {
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
+        <p role="status">{notice}</p>
       </section>
       {maxes.length > 0 && (
         <section class="card" aria-labelledby="maxes">
@@ -154,6 +159,32 @@ export function LogDetail({ logId }: { logId: string }) {
               }}
             >
               {strings.common.apply}
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {dialog === 'refresh' && (
+        <Dialog title={t.refreshTitle} onClose={() => setDialog(undefined)}>
+          <p>{t.refreshMessage}</p>
+          <div class="row end">
+            <button type="button" class="button secondary" onClick={() => setDialog(undefined)}>
+              {strings.common.cancel}
+            </button>
+            <button
+              type="button"
+              class="button"
+              onClick={() => {
+                setDialog(undefined);
+                void logService.refreshFromPlan(log.id).then(
+                  (n) => {
+                    setNotice(n === undefined ? t.refreshNoPlan : t.refreshDone(n));
+                    reload();
+                  },
+                  () => setError(strings.status.storageError),
+                );
+              }}
+            >
+              {t.refresh}
             </button>
           </div>
         </Dialog>

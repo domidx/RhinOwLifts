@@ -24,3 +24,5 @@ export const syncService = createSyncService({
     return route.name === 'edit' ? { kind: 'plan', id: route.planId } : undefined;
   },
 });
+import { createBackupService } from './backupService';
+export const backupService = createBackupService(storage, __APP_VERSION__);

@@ -927,3 +927,34 @@ input[type='date'] {
 .sync-pill.warn {
   color: var(--danger);
 }
+
+.header .logo {
+  margin-left: auto;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.drag-handle {
+  touch-action: none;
+  cursor: grab;
+}
+
+.dragging {
+  position: relative;
+  z-index: 5;
+  opacity: 0.9;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

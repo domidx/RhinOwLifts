@@ -1,5 +1,20 @@
+import { strings } from '../../config/strings';
+import { backupService } from '../../services';
+import { ExportButtons } from '../exportActions';
 import { ImportPanel } from '../ImportPanel';
 
 export function Data() {
-  return <ImportPanel onDone={() => undefined} />;
+  const t = strings.importUi;
+  return (
+    <>
+      <section class="card" aria-labelledby="backup-title">
+        <h2 id="backup-title">{t.exportBackupTitle}</h2>
+        <p>{t.exportBackupText}</p>
+        <div class="row">
+          <ExportButtons getFile={() => backupService.create()} />
+        </div>
+      </section>
+      <ImportPanel onDone={() => undefined} />
+    </>
+  );
 }

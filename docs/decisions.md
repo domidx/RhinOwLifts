@@ -6,7 +6,7 @@ These override `specification.md` where they differ.
 | --- | --- |
 | Primary phone | Android (Chrome, installed app). iOS stays supported. |
 | Beeps and silent mode | A setting, `soundInSilentMode` (default off): off keeps music playing, on beeps even when an iPhone is silenced. |
-| Google tokens (ACC-3) | No silent refresh. The user taps Reconnect; no backend. |
+| Google tokens (ACC-3) | Silent renewal is attempted first (no window); if Google refuses it, the user taps Reconnect. No backend. |
 | Wake lock (section 12) | An installed app on iOS needs 18.4 or later. |
 | PWA-7 rest-end notifications | Dropped: not reliable without a push server. |
 | Deleted sessions | The log records `deletedSessions` so that merging cannot restore them. |
@@ -16,8 +16,8 @@ These override `specification.md` where they differ.
 | Volume | Counts both sides of a per-side exercise and every part of a complex. |
 | Acceptance scenario 6 | "Start times" means start dates. |
 | Layout | Responsive: phone layout with bottom tabs, side rail from 900 px wide for computer browsers. |
-| Reordering (PLN-3) | Up and down buttons for now; drag handles are still to do (hardening). |
-| Plan normalisation (IMP-7) | Not yet; unknown fields are tolerated on import. |
+| Reordering (PLN-3) | Drag handles plus up and down buttons for weeks and for exercises in a day. Set groups and days inside a week use the buttons only (a week is a grid, set groups sit between other cards). |
+| Plan normalisation (IMP-7) | Done in part: every string is trimmed and missing ids are assigned. Unknown fields are not silently dropped: where the schema has a fixed shape they are refused with the path named, so a typo never goes unnoticed. |
 | Starting on another date (LOG-4) | Offered for any date other than the planned one, earlier or later. Shift moves every day without a session; the day being started keeps its planned date. |
 | Today rest day | Shown when the next unfinished day is in the future and the log has already begun; before its start date the log shows "Upcoming". |
 | Log import | Training logs import like plans: Replace or Import as copy (new log id). |
@@ -59,3 +59,14 @@ These override `specification.md` where they differ.
 | Client ID | In `src/config/google.ts` (public by design). Empty means the app works offline-only and Settings says Google sign-in is not set up. |
 | End-to-end builds | `npm run e2e` builds `dist-e2e` with a fake client ID and stubs Google and Drive. The deployed `dist` never contains the fake ID. |
 | Version | 0.1.6. |
+| Logo (milestone 7) | The logo sits top right in the header on every screen. |
+| Backup (IMP-5, IMP-8) | `Settings → Import and export → Export backup` writes `RhinOwLifts backup <date>.backup.json` (plans, logs, settings). Restoring offers Merge (sync rules; a differing plan keeps the later version and a conflict copy) or Replace everything (plans and logs not in the backup are deleted through the normal delete calls, so a signed-in device also deletes them in Drive). Each item in a backup is validated like a single file and errors name `plans[i]` or `logs[i]`. |
+| Backup settings | Unknown or invalid values fall back to the defaults. |
+| Refresh from plan (LOG-7) | Log page → "Refresh from plan": every day without a session is replaced by the plan's current day with the same id, and the library entries it uses are updated. Added or removed days are not handled. |
+| Editing a day inside a log (LOG-6) | Not built (Should). Use Refresh from plan, or edit the plan and refresh. |
+| Rest-end notifications (PWA-7) | Not built (see above). |
+| Shortcut | The installed app has a "Today's workout" shortcut (long-press the icon on Android). |
+| Accessibility checks | Automated: axe (WCAG 2.2 A and AA, including contrast) runs in the end-to-end tests on every main screen in light and dark. Manual checks (screen reader, iOS) are listed in the README. |
+| Reduced motion | `prefers-reduced-motion` switches animations and transitions off. |
+| Performance budget | `npm run check:size` fails CI if the start-up JavaScript exceeds 300 KB gzipped (currently about 67 KB). A unit test builds a 52-week, 10-exercise plan and five years of sessions and checks that validation and summaries stay under two seconds. |
+| Version | 0.1.7. |

@@ -45,6 +45,14 @@ export default defineConfig({
         orientation: 'portrait',
         theme_color: '#800020',
         background_color: '#4f051a',
+        shortcuts: [
+          {
+            name: "Today's workout",
+            short_name: 'Today',
+            url: './#/today',
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },

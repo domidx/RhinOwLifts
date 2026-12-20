@@ -106,7 +106,7 @@ export function OverviewView({ plan, update, logCount }: Ctx & { logCount: numbe
               </span>
             </a>
             <div class="row tight wrap">
-              <ReorderButtons index={i} total={plan.weeks.length} onMove={(to) => update((p) => ({ ...p, weeks: moveItem(p.weeks, i, to) }))} />
+              <ReorderButtons drag index={i} total={plan.weeks.length} onMove={(to) => update((p) => ({ ...p, weeks: moveItem(p.weeks, i, to) }))} />
               <IconButton label={`${strings.common.duplicate} ${week.label}`} onClick={() => duplicateAt(i)}>
                 ⧉
               </IconButton>

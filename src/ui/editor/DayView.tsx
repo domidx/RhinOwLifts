@@ -42,7 +42,7 @@ export function DayView({ plan, update, weekId, dayId }: Ctx & { weekId: string;
                 <span class="muted">{formatSets(entry.sets, exercise)}</span>
               </a>
               <div class="row tight">
-                <ReorderButtons index={i} total={day.exercises.length} onMove={(to) => edit((d) => ({ ...d, exercises: moveItem(d.exercises, i, to) }))} />
+                <ReorderButtons drag index={i} total={day.exercises.length} onMove={(to) => edit((d) => ({ ...d, exercises: moveItem(d.exercises, i, to) }))} />
                 <IconButton label={`${strings.common.remove} ${exercise?.name ?? entry.exercise}`} danger onClick={() => edit((d) => ({ ...d, exercises: removeAt(d.exercises, i) }), true)}>
                   ✕
                 </IconButton>

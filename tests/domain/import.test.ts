@@ -93,7 +93,7 @@ describe('rejected files', () => {
     ['newer schema', { ...sample, schemaVersion: 99 }, 'Update the app'],
     ['missing version', { ...sample, schemaVersion: undefined }, 'schemaVersion'],
     ['unknown type', { ...sample, type: 'recipe' }, 'Unknown file type'],
-    ['backup', { type: 'backup' }, 'not available yet'],
+    ['backup without a version', { type: 'backup' }, 'schemaVersion'],
     ['array', [1], 'not a RhinOwLifts file'],
   ])('refuses %s', (_name, value, expected) => {
     expect(errorsOf(value)[0]).toContain(expected);
