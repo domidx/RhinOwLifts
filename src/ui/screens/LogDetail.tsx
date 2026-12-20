@@ -5,9 +5,10 @@ import { exportFileName, serialize } from '../../domain/exportFile';
 import { currentMaxes } from '../../domain/history';
 import { dayStatus, progress, weekComplete } from '../../domain/schedule';
 import { logService } from '../../services';
+import { ActionBar } from '../ActionBar';
 import { ConfirmDialog, Crumbs, Dialog, Tag } from '../components';
 import { DayTag } from '../DayTag';
-import { ExportButtons } from '../exportActions';
+import { exportActions } from '../exportActions';
 import { NumberInput, TextField } from '../fields';
 import { useLoad } from '../hooks';
 import { logDayHref } from '../route';
@@ -54,46 +55,29 @@ export function LogDetail({ logId }: { logId: string }) {
         <div class="fields">
           <TextField label={t.name} value={name ?? log.name} onInput={setName} />
         </div>
-        <div class="row wrap actions">
-          <button
-            type="button"
-            class="button secondary"
-            disabled={!(name ?? log.name).trim() || (name ?? log.name) === log.name}
-            onClick={guard(() => logService.rename(log.id, (name ?? log.name).trim()))}
-          >
-            {t.rename}
-          </button>
-          <button type="button" class="button secondary" disabled={remaining === 0} onClick={() => setDialog('shift')}>
-            {t.shiftRemaining}
-          </button>
-          <button type="button" class="button secondary" disabled={remaining === 0} onClick={() => setDialog('refresh')}>
-            {t.refresh}
-          </button>
-          {log.status === 'active' ? (
-            <>
-              <button type="button" class="button secondary" onClick={guard(() => logService.setStatus(log.id, 'completed'))}>
-                {t.markCompleted}
-              </button>
-              <button type="button" class="button secondary" onClick={guard(() => logService.setStatus(log.id, 'abandoned'))}>
-                {t.markAbandoned}
-              </button>
-            </>
-          ) : (
-            <button type="button" class="button secondary" onClick={guard(() => logService.setStatus(log.id, 'active'))}>
-              {t.reactivate}
-            </button>
-          )}
-          <ExportButtons
-            getFile={async () => {
+        <ActionBar
+          actions={[
+            {
+              key: 'rename',
+              label: t.rename,
+              disabled: !(name ?? log.name).trim() || (name ?? log.name) === log.name,
+              onClick: guard(() => logService.rename(log.id, (name ?? log.name).trim())),
+            },
+            { key: 'shift', label: t.shiftRemaining, disabled: remaining === 0, onClick: () => setDialog('shift') },
+            { key: 'refresh', label: t.refresh, disabled: remaining === 0, onClick: () => setDialog('refresh') },
+            ...(log.status === 'active'
+              ? [
+                  { key: 'complete', label: t.markCompleted, onClick: guard(() => logService.setStatus(log.id, 'completed')) },
+                  { key: 'abandon', label: t.markAbandoned, onClick: guard(() => logService.setStatus(log.id, 'abandoned')) },
+                ]
+              : [{ key: 'reactivate', label: t.reactivate, onClick: guard(() => logService.setStatus(log.id, 'active')) }]),
+            ...exportActions(async () => {
               const stored = await logService.get(log.id);
               return stored && { name: exportFileName(stored.name, 'log'), text: serialize(stored) };
-            }}
-            onError={setError}
-          />
-          <button type="button" class="button danger" onClick={() => setDialog('delete')}>
-            {strings.common.delete}
-          </button>
-        </div>
+            }, setError),
+            { key: 'delete', label: strings.common.delete, tone: 'danger', onClick: () => setDialog('delete') },
+          ]}
+        />
         {error && <p role="alert">{error}</p>}
         <p role="status">{notice}</p>
       </section>

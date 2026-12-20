@@ -36,7 +36,7 @@ It replaces a spreadsheet logbook (a 12-week squat and weightlifting cycle). Pla
 | **Import and export** | Plans (`.plan.json`), logs (`.log.json`) and a full backup (`.backup.json`). File picker, drag and drop, or paste. Errors name the exact location. Newer file versions and unknown types are refused. |
 | **Sync (optional)** | Google sign-in; data stored in the hidden app folder of your Drive. Works offline and catches up. Conflicts are resolved by documented rules, never by silent loss. |
 | **PWA** | Installable, fully offline, update prompt that never interrupts a workout, iOS and Android home-screen support, a "Today's workout" shortcut. |
-| **Layouts** | Phones get a top bar and bottom tabs. Screens 900 px and wider (a computer browser) get a side rail and wider content. Light and dark themes (the dark one is burgundy). |
+| **Layouts** | Phones get a top bar and bottom tabs. Screens 900 px and wider (a computer browser) get a side rail and wider content. Light and dark themes (the dark one is burgundy). Rows of actions stay on one line: what does not fit goes behind a "⋯" menu. |
 
 ## Using the app
 

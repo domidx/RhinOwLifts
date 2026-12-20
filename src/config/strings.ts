@@ -225,6 +225,8 @@ export const strings = {
     installed: 'The app is installed.',
     installHelp: 'To install, open your browser menu and choose "Install app" or "Add to Home screen".',
     iosHint: 'To install: tap Share, then Add to Home Screen.',
+    aboutTitle: 'About',
+    github: 'Project on GitHub (opens in a new tab)',
     privacyTitle: 'Privacy',
     privacy:
       'Your data stays in this browser. There are no analytics, no trackers and no server of our own. If you sign in with Google, a copy is kept in a hidden folder of your own Google Drive that only this app can open.',
@@ -297,6 +299,7 @@ export const strings = {
     undo: 'Undo',
     copySuffix: ' (copy)',
     drag: 'Drag to reorder',
+    moreActions: 'More actions',
     moveUp: 'Move up',
     moveDown: 'Move down',
     moveEarlier: 'Move earlier',

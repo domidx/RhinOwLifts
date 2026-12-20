@@ -10,6 +10,7 @@ import { totals } from '../../domain/summary';
 import type { Session } from '../../domain/types';
 import { logService, settingsService } from '../../services';
 import { useSettings } from '../../services/settingsService';
+import { ActionBar } from '../ActionBar';
 import { ConfirmDialog, Crumbs, Dialog, Tag } from '../components';
 import { Check, Select, TextField } from '../fields';
 import { useLoad } from '../hooks';
@@ -112,23 +113,21 @@ function Detail(p: { log: import('../../domain/types').TrainingLog; initial: Ses
         {!open && (
           <>
             <TextField label={t.note} value={noteValue} multiline onInput={setNote} />
-            <div class="row wrap actions">
-              <button
-                type="button"
-                class="button secondary"
-                disabled={noteValue.trim() === (session.note ?? '')}
-                onClick={() => {
-                  const { note: _old, ...rest } = session;
-                  commit({ ...rest, ...(noteValue.trim() ? { note: noteValue.trim() } : {}), updatedAt: new Date().toISOString() });
-                  setNote(undefined);
-                }}
-              >
-                {t.saveNote}
-              </button>
-              <button type="button" class="button danger" onClick={() => setConfirmDelete(true)}>
-                {t.delete}
-              </button>
-            </div>
+            <ActionBar
+              actions={[
+                {
+                  key: 'save',
+                  label: t.saveNote,
+                  disabled: noteValue.trim() === (session.note ?? ''),
+                  onClick: () => {
+                    const { note: _old, ...rest } = session;
+                    commit({ ...rest, ...(noteValue.trim() ? { note: noteValue.trim() } : {}), updatedAt: new Date().toISOString() });
+                    setNote(undefined);
+                  },
+                },
+                { key: 'delete', label: t.delete, tone: 'danger', onClick: () => setConfirmDelete(true) },
+              ]}
+            />
           </>
         )}
         {error && <p role="alert">{t.saveFailed}</p>}

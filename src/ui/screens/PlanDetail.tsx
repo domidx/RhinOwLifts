@@ -4,8 +4,9 @@ import { formatSets } from '../../domain/format';
 import { hasKey, trainingDayCount } from '../../domain/planEdit';
 import type { Plan } from '../../domain/types';
 import { planService } from '../../services';
+import { ActionBar } from '../ActionBar';
 import { Crumbs, Tag } from '../components';
-import { ExportButtons, planExport } from '../exportActions';
+import { exportActions, planExport } from '../exportActions';
 import { useLoad } from '../hooks';
 import { editHref, scheduleHref } from '../route';
 
@@ -66,15 +67,13 @@ export function PlanDetail({ planId }: { planId: string }) {
       <Crumbs items={[{ label: strings.tabs.plans, href: '#/plans' }, { label: plan.name }]} />
       <h2 class="page-title">{plan.name}</h2>
       {plan.description && <p>{plan.description}</p>}
-      <div class="row wrap">
-        <a class="button" href={scheduleHref(plan.id)}>
-          {t.schedule}
-        </a>
-        <a class="button secondary" href={editHref(plan.id)}>
-          {strings.common.edit}
-        </a>
-        <ExportButtons getFile={planExport(plan.id)} onError={setError} />
-      </div>
+      <ActionBar
+        actions={[
+          { key: 'schedule', label: t.schedule, href: scheduleHref(plan.id), tone: 'primary' },
+          { key: 'edit', label: strings.common.edit, href: editHref(plan.id) },
+          ...exportActions(planExport(plan.id), setError),
+        ]}
+      />
       {error && <p role="alert">{error}</p>}
       {plan.weeks.length === 0 && <p class="muted">{strings.warnings.noWeeks}</p>}
       {plan.weeks.map((week) => (

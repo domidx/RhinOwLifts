@@ -70,3 +70,6 @@ These override `specification.md` where they differ.
 | Reduced motion | `prefers-reduced-motion` switches animations and transitions off. |
 | Performance budget | `npm run check:size` fails CI if the start-up JavaScript exceeds 300 KB gzipped (currently about 67 KB). A unit test builds a 52-week, 10-exercise plan and five years of sessions and checks that validation and summaries stay under two seconds. |
 | Version | 0.1.7. |
+| Action rows (after milestone 7) | On Plans, a plan, a log and a session, actions sit on one row: as many buttons as fit, in order, then a "⋯" button whose menu holds the rest (keyboard: arrows, Escape). The first action is the main one, the destructive one is last. Fit is measured, so it adapts to width and text size. |
+| GitHub link | Settings → About links to the project. On a GitHub Pages address `https://<user>.github.io/<project>/` the link is derived (`https://github.com/<user>/<project>`); on any other address (custom domain, local) it uses the fallback in `src/config/links.ts`. |
+| Version after 7 | 0.1.8. |

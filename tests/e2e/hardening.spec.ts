@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { act } from './actions';
 import { expect, test, type Page } from '@playwright/test';
 
 async function loadSample(page: Page) {
@@ -45,7 +46,7 @@ test('reorders weeks by dragging the handle, and with the buttons', async ({ pag
   await page.setViewportSize({ width: 412, height: 1800 }); // everything on screen, so mouse positions are real
   await loadSample(page);
   await page.getByRole('link', { name: 'Plans', exact: true }).first().click();
-  await page.getByRole('link', { name: 'Edit', exact: true }).click();
+  await act(page, 'Edit');
   const weeks = page.locator('li.card', { has: page.getByRole('button', { name: 'Drag to reorder' }) });
   const names = () => weeks.locator('strong').evaluateAll((els) => els.map((e) => e.textContent?.trim() ?? '').filter(Boolean));
   await expect(weeks.first()).toBeVisible();
@@ -76,11 +77,37 @@ test('refreshes unfinished days from the edited plan', async ({ page }) => {
   const logUrl = page.url();
 
   await page.getByRole('link', { name: 'Plans', exact: true }).first().click();
-  await page.getByRole('link', { name: 'Edit', exact: true }).click();
+  await act(page, 'Edit');
   await page.getByLabel('Name').first().fill('Renamed in the plan');
   await page.waitForTimeout(700); // autosave
   await page.goto(logUrl);
-  await page.getByRole('button', { name: 'Refresh from plan' }).click();
+  await act(page, 'Refresh from plan');
   await page.getByRole('dialog').getByRole('button', { name: 'Refresh from plan' }).click();
   await expect(page.getByRole('status').filter({ hasText: /updated from the plan|Already up to date/ })).toBeVisible();
+});
+
+test('keeps plan actions on one row and moves the rest into a menu', async ({ page }) => {
+  await loadSample(page);
+  await page.getByRole('link', { name: 'Plans', exact: true }).first().click();
+  const row = page.locator('.actionbar-row').first();
+  await expect(row.getByRole('button', { name: 'More actions' })).toBeVisible();
+  const tops = await row.locator('> .button, > .actionbar-more').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  expect(Math.max(...tops) - Math.min(...tops), JSON.stringify(tops)).toBeLessThanOrEqual(2); // one row
+
+  const phoneCount = await row.locator('> .button').count();
+  await row.getByRole('button', { name: 'More actions' }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect.poll(() => row.locator('> .button').count()).toBeGreaterThan(phoneCount); // more fit on a wide screen
+});
+
+test('links to the project on GitHub from Settings', async ({ page }) => {
+  await page.goto('./#/settings');
+  const link = page.getByRole('link', { name: /Project on GitHub/ });
+  await expect(link).toHaveAttribute('href', /^https:\/\/github\.com\/[^/]+\/[^/]+$/);
+  await expect(link).toHaveAttribute('rel', /noopener/);
 });

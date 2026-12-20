@@ -5,6 +5,7 @@ import { useSettings } from '../../services/settingsService';
 import { isIos, isStandalone, pwa } from '../../services/pwaService';
 import { Check, NumberField, Select } from '../fields';
 import { usePwa } from '../hooks';
+import { repoUrl } from '../../config/links';
 import { SyncCard } from '../SyncCard';
 
 const t = strings.settings;
@@ -84,7 +85,15 @@ export function Settings() {
         <h2>{t.privacyTitle}</h2>
         <p>{t.privacy}</p>
       </section>
-      <p class="muted">{t.version(__APP_VERSION__)}</p>
+      <section class="card" aria-labelledby="about-title">
+        <h2 id="about-title">{t.aboutTitle}</h2>
+        <p class="muted">{t.version(__APP_VERSION__)}</p>
+        <p>
+          <a href={repoUrl()} target="_blank" rel="noopener noreferrer">
+            {t.github}
+          </a>
+        </p>
+      </section>
     </>
   );
 }

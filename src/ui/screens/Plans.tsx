@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
 import { strings } from '../../config/strings';
 import { planService, type PlanSummary } from '../../services';
+import { ActionBar } from '../ActionBar';
 import { ConfirmDialog } from '../components';
-import { ExportButtons, planExport } from '../exportActions';
+import { exportActions, planExport } from '../exportActions';
 import { useLoad } from '../hooks';
 import { ImportPanel } from '../ImportPanel';
 import { editHref, planHref, scheduleHref } from '../route';
@@ -57,24 +58,16 @@ export function Plans() {
             <p class="muted">
               {t.activeLogs(plan.activeLogs)} · {strings.plans.updated(date.format(new Date(plan.updatedAt)))}
             </p>
-            <div class="row wrap actions">
-              <a class="button" href={scheduleHref(plan.id)}>
-                {t.schedule}
-              </a>
-              <a class="button secondary" href={planHref(plan.id)}>
-                {strings.common.open}
-              </a>
-              <a class="button secondary" href={editHref(plan.id)}>
-                {strings.common.edit}
-              </a>
-              <button type="button" class="button secondary" onClick={guard(() => planService.duplicate(plan.id))}>
-                {strings.common.duplicate}
-              </button>
-              <ExportButtons getFile={planExport(plan.id)} onError={setError} />
-              <button type="button" class="button danger" onClick={() => setDeleting(plan)}>
-                {strings.common.delete}
-              </button>
-            </div>
+            <ActionBar
+              actions={[
+                { key: 'schedule', label: t.schedule, href: scheduleHref(plan.id), tone: 'primary' },
+                { key: 'open', label: strings.common.open, href: planHref(plan.id) },
+                { key: 'edit', label: strings.common.edit, href: editHref(plan.id) },
+                { key: 'duplicate', label: strings.common.duplicate, onClick: guard(() => planService.duplicate(plan.id)) },
+                ...exportActions(planExport(plan.id), setError),
+                { key: 'delete', label: strings.common.delete, tone: 'danger', onClick: () => setDeleting(plan) },
+              ]}
+            />
           </li>
         ))}
       </ul>

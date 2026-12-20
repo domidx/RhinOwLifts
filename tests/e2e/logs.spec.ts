@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { act } from './actions';
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatDate, todayLocal } from '../../src/domain/dates';
 
@@ -58,7 +59,7 @@ test('shows weekdays drifting when the week is 8 days', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Load sample plan' }).click();
   await page.goto('./#/plans');
-  await page.getByRole('link', { name: 'Edit', exact: true }).click();
+  await act(page, 'Edit');
   await page.getByRole('textbox', { name: 'Days in a training week' }).fill('8');
   await expect(page.getByRole('status').filter({ hasText: 'All changes saved' })).toBeVisible();
   await page.goto('./#/plans');
@@ -144,17 +145,17 @@ test('skips a day with a note without moving other days', async ({ page }) => {
 test('renames, shifts, exports, imports as a copy and deletes a log', async ({ page }) => {
   await schedule(page, 'Original', today);
   await page.getByLabel('Log name').fill('Renamed');
-  await page.getByRole('button', { name: 'Rename' }).click();
+  await act(page, 'Rename');
   await expect(page.getByRole('heading', { name: 'Renamed' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Shift remaining days' }).click();
+  await act(page, 'Shift remaining days');
   await page.getByRole('textbox', { name: /Move by/ }).fill('-1');
   await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page.getByRole('link', { name: `Day 1 · ${formatDate(addDays(today, -1))}` })).toBeVisible();
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export', exact: true }).click(),
+    act(page, 'Export'),
   ]);
   expect(download.suggestedFilename()).toBe('Renamed.log.json');
   const path = (await download.path())!;
@@ -172,9 +173,9 @@ test('renames, shifts, exports, imports as a copy and deletes a log', async ({ p
   await page.goto('./#/history');
   await expect(page.getByRole('link', { name: 'Renamed' })).toHaveCount(2);
   await page.getByRole('link', { name: 'Renamed' }).first().click();
-  await page.getByRole('button', { name: 'Mark completed' }).click();
+  await act(page, 'Mark completed');
   await expect(page.getByText('Completed', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Delete' }).click();
+  await act(page, 'Delete');
   await expect(page.getByRole('dialog')).toContainText('and its 0 sessions will be deleted');
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByRole('link', { name: 'Renamed' })).toHaveCount(1);
@@ -183,7 +184,7 @@ test('renames, shifts, exports, imports as a copy and deletes a log', async ({ p
 test('plan editor says when logs exist for the plan', async ({ page }) => {
   await schedule(page, 'Existing', today);
   await page.goto('./#/plans');
-  await page.getByRole('link', { name: 'Edit', exact: true }).click();
+  await act(page, 'Edit');
   await expect(page.getByText('1 training log was scheduled from this plan')).toBeVisible();
   await expect(page.getByText('1 active log')).toHaveCount(0);
   await page.goto('./#/plans');

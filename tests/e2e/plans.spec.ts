@@ -1,3 +1,4 @@
+import { act } from './actions';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { devices, expect, test, type Page } from '@playwright/test';
 import sample from '../../src/domain/schemas/sample-plan.json' with { type: 'json' };
@@ -40,7 +41,7 @@ test('builds a plan in the editor, exports it and imports it again', async ({ pa
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export', exact: true }).click(),
+    act(page, 'Export'),
   ]);
   expect(download.suggestedFilename()).toBe('My plan.plan.json');
   const path = (await download.path())!;
@@ -90,7 +91,7 @@ test('shows the sample plan and duplicates a week with adjustment', async ({ pag
   await expect(page.getByText('One-arm dumbbell row: 3 × 8–12 each side')).toBeVisible();
   await expect(page.getByText('1 × 1 @ 147.5–150 kg')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Edit' }).click();
+  await act(page, 'Edit');
   await page.getByRole('button', { name: 'Duplicate with adjustment: Week 1' }).click();
   await page.getByLabel('Amount (negative to decrease)').fill('5');
   await page.getByRole('button', { name: 'Apply' }).click();
@@ -157,7 +158,7 @@ test.describe('desktop layout', () => {
     await shot(page, 'desktop-plans');
     await page.getByRole('heading', { name: 'Sample 3-day strength plan' }).getByRole('link').click();
     await shot(page, 'desktop-detail');
-    await page.getByRole('link', { name: 'Edit' }).click();
+    await act(page, 'Edit');
     await expect(page.locator('nav.tabs')).toBeVisible();
     await shot(page, 'desktop-editor');
     await page.getByRole('link', { name: /^Week 1\b/ }).click();
