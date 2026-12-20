@@ -7,14 +7,14 @@ import { ConfirmDialog, Dialog } from './components';
 
 const t = strings.sync;
 
-export function whenText(iso: string | undefined): string {
+function whenText(iso: string | undefined): string {
   if (!iso) return t.never;
   const d = new Date(iso);
   return t.lastSynced(d.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }));
 }
 
-/** First sign-in with data on both sides, and the sign-out choice. */
-export function SyncDialogs(p: { signingOut: boolean; onSignOutClose: () => void }) {
+/** First sign-in with data on both sides. Shown by the app shell, so it appears on whichever screen is open. */
+export function SyncChoice() {
   const v = useSync(syncService);
   const [confirm, setConfirm] = useState<'cloud' | 'device'>();
   if (confirm) {
@@ -53,16 +53,19 @@ export function SyncDialogs(p: { signingOut: boolean; onSignOutClose: () => void
       </Dialog>
     );
   }
-  if (p.signingOut) {
-    return (
-      <Dialog title={t.signOutTitle} onClose={p.onSignOutClose}>
+  return null;
+}
+
+function SignOutDialog(p: { onClose: () => void }) {
+  return (
+      <Dialog title={t.signOutTitle} onClose={p.onClose}>
         <p>{t.signOutText}</p>
         <div class="stack">
           <button
             type="button"
             class="button"
             onClick={() => {
-              p.onSignOutClose();
+              p.onClose();
               void syncService.signOut(true);
             }}
           >
@@ -72,20 +75,18 @@ export function SyncDialogs(p: { signingOut: boolean; onSignOutClose: () => void
             type="button"
             class="button danger"
             onClick={() => {
-              p.onSignOutClose();
+              p.onClose();
               void syncService.signOut(false);
             }}
           >
             {t.clearLocal}
           </button>
-          <button type="button" class="button secondary" onClick={p.onSignOutClose}>
+          <button type="button" class="button secondary" onClick={p.onClose}>
             {strings.common.cancel}
           </button>
         </div>
       </Dialog>
     );
-  }
-  return null;
 }
 
 export function SyncCard() {
@@ -139,7 +140,7 @@ export function SyncCard() {
           </div>
         </>
       )}
-      <SyncDialogs signingOut={signingOut} onSignOutClose={() => setSigningOut(false)} />
+      {signingOut && <SignOutDialog onClose={() => setSigningOut(false)} />}
     </section>
   );
 }

@@ -1,5 +1,4 @@
 // The full backup file: every plan, log and the settings in one JSON file (spec: IMP-5, IMP-8).
-import { strings } from '../config/strings';
 import type { Issue } from './errors';
 import { DEFAULT_SETTINGS } from './settings';
 import { mergeLog, mergePlan, mergeSettings } from './sync';
@@ -51,8 +50,6 @@ export function sanitizeSettings(raw: unknown): Settings | undefined {
     updatedAt,
   };
 }
-
-export const backupLabels = (b: Backup) => strings.importUi.backupSummary(b.plans.length, b.logs.length);
 
 export interface Current {
   plans: Plan[];

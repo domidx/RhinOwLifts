@@ -11,8 +11,8 @@ export const AUDIO = {
   vibrationEndMs: 400,
 } as const;
 
-/** Seconds before each end point at which a beep sounds: 30, 20, then every second for the last 5. */
-export const BEEP_LEADS_SEC = [30, 20, 5, 4, 3, 2, 1] as const;
+/** Seconds before each end point at which a beep sounds: 30, 20, 10, then every second for the last 5. */
+export const BEEP_LEADS_SEC = [30, 20, 10, 5, 4, 3, 2, 1] as const;
 
 /** A cue that was due this many seconds ago is still played after returning to the app. */
 export const LATE_CUE_GRACE_SEC = 1;

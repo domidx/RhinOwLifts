@@ -7,16 +7,16 @@ const at = (min: number, max: number) => beepOffsets(min, max).map((c) => `${c.a
 describe('beepOffsets', () => {
   it('matches the worked example, rest 60-120', () => {
     expect(at(60, 120)).toEqual([
-      '30', '40', '55', '56', '57', '58', '59', '60E',
-      '90', '100', '115', '116', '117', '118', '119', '120E',
+      '30', '40', '50', '55', '56', '57', '58', '59', '60E',
+      '90', '100', '110', '115', '116', '117', '118', '119', '120E',
     ]);
   });
   it('uses one set of cues when min equals max', () => {
-    expect(beepOffsets(60, 60)).toHaveLength(8);
+    expect(beepOffsets(60, 60)).toHaveLength(9);
     expect(at(60, 60).at(-1)).toBe('60E');
   });
   it('drops cues at or before the start for short rests', () => {
-    expect(at(20, 20)).toEqual(['15', '16', '17', '18', '19', '20E']);
+    expect(at(20, 20)).toEqual(['10', '15', '16', '17', '18', '19', '20E']);
     expect(at(3, 3)).toEqual(['1', '2', '3E']);
     expect(at(30, 30)[0]).toBe('10');
   });

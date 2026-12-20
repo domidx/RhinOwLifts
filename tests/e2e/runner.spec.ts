@@ -64,10 +64,10 @@ test('runs a whole day with one button and saves it', async ({ page }) => {
   await primary(page).click();
   await expect(primary(page)).toHaveText('Resting…');
   await expect(timer(page)).not.toContainText('No rest running');
-  await expect.poll(async () => (await beeps(page)).length).toBe(16);
+  await expect.poll(async () => (await beeps(page)).length).toBe(18);
   const first = await beeps(page);
   expect(first.filter((b) => b.f > 1000).map((b) => Math.round(b.t))).toEqual([90, 150]);
-  expect(first.filter((b) => b.f < 1000).map((b) => Math.round(b.t)).slice(0, 3)).toEqual([60, 70, 85]);
+  expect(first.filter((b) => b.f < 1000).map((b) => Math.round(b.t)).slice(0, 4)).toEqual([60, 70, 80, 85]);
   await expect(page.getByText('Set 1 done')).toBeVisible();
   await shot(page, 'runner-phone');
 

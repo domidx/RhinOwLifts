@@ -7,6 +7,8 @@
   --fill: #800020;
   --on-fill: #ffffff;
   --accent: #800020;
+  --accent-line: #800020;
+  --on-outline: #800020;
   --danger: #b00020;
   --deload: #1d5fa8;
   --test: #7a4a00;
@@ -20,8 +22,10 @@
     --text: #f4ebed;
     --muted: #c2adb2;
     --line: #432630;
-    --fill: #8c1b36;
-    --accent: #d8707f;
+    --fill: #78142e;
+    --accent: #cf5f74;
+    --accent-line: #b03a55;
+    --on-outline: #f4ebed;
     --danger: #f2705f;
     --deload: #8ab8f0;
     --test: #f0c070;
@@ -39,8 +43,10 @@
   --text: #f4ebed;
   --muted: #c2adb2;
   --line: #432630;
-  --fill: #8c1b36;
-  --accent: #d8707f;
+  --fill: #78142e;
+  --accent: #cf5f74;
+  --accent-line: #b03a55;
+  --on-outline: #f4ebed;
   --danger: #f2705f;
   --deload: #8ab8f0;
   --test: #f0c070;
@@ -230,8 +236,8 @@ a {
 
 .button.secondary {
   background: transparent;
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-line);
+  color: var(--on-outline);
 }
 
 .button.danger {

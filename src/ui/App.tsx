@@ -2,7 +2,7 @@ import { strings } from '../config/strings';
 import { pwa } from '../services/pwaService';
 import { syncService } from '../services';
 import { useSync } from '../sync/syncService';
-import { SyncPill } from './SyncCard';
+import { SyncChoice, SyncPill } from './SyncCard';
 import { useOnline, usePwa, useRoute } from './hooks';
 import { parseRoute, type Route } from './route';
 import { Data } from './screens/Data';
@@ -107,6 +107,7 @@ export function App() {
           <SyncPill />
           <img class="logo" src="./icons/icon-192.png" alt="" width="40" height="40" />
         </header>
+        <SyncChoice />
         {updateReady && route.name !== 'session' && route.name !== 'summary' && (
           <div class="banner" role="status">
             <span>{strings.status.updateAvailable}</span>

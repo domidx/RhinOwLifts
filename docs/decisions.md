@@ -34,7 +34,7 @@ These override `specification.md` where they differ.
 | Redo | The earlier session is kept in the log as `superseded`; a new in-progress session starts. |
 | Personal bests | Heaviest done work set (or made attempt) per exercise name, compared with earlier completed sessions; a first time is not a record. |
 | Update banner | Hidden while a workout is open, so the page never reloads mid-workout (PWA-3). |
-| Beeps (changed after milestone 4) | Per end point: 30 s and 20 s before, then every second for the last 5 s (5, 4, 3, 2, 1), and the end tone. Spec section 7 and acceptance scenario 9 updated. |
+| Beeps (changed after milestone 4) | Per end point: 30 s, 20 s and 10 s before, then every second for the last 5 s (5, 4, 3, 2, 1), and the end tone. Spec section 7 and acceptance scenario 9 updated. |
 | Primary button label | "Resting…" from the press until the countdown reaches 0:00, then "Start rest" again. Label only: the button works the same in both states. |
 | Apply to remaining sets | On by default in the set editor on the day, as RUN-1 says. |
 | Exercise matching | By normalised name (trimmed, lower-case, single spaces) for personal bests, last weights, exercise history and the chart. |
@@ -72,4 +72,6 @@ These override `specification.md` where they differ.
 | Version | 0.1.7. |
 | Action rows (after milestone 7) | On Plans, a plan, a log and a session, actions sit on one row: as many buttons as fit, in order, then a "⋯" button whose menu holds the rest (keyboard: arrows, Escape). The first action is the main one, the destructive one is last. Fit is measured, so it adapts to width and text size. |
 | GitHub link | Settings → About links to the project. On a GitHub Pages address `https://<user>.github.io/<project>/` the link is derived (`https://github.com/<user>/<project>`); on any other address (custom domain, local) it uses the fallback in `src/config/links.ts`. |
-| Version after 7 | 0.1.8. |
+| Beeps (version 1) | A beep 10 s before each end point was added: 30, 20, 10, then every second for the last 5, then the end tone. Spec section 7 and acceptance scenario 9 updated. |
+| Dark theme (version 1) | Filled buttons use a deeper burgundy (`#78142e`). Outlined buttons keep a burgundy border and use the normal text colour, so they no longer look pink. |
+| Version | 1.0.0. First release; the phase-one scope is complete apart from the gaps listed in the README. |

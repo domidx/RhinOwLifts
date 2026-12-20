@@ -9,7 +9,7 @@ export interface Cue {
 const key = (n: number) => Math.round(n * 1000) / 1000;
 
 /**
- * The cues of one rest. Around both the minimum and the maximum (once if equal): a beep 30 s and 20 s
+ * The cues of one rest. Around both the minimum and the maximum (once if equal): a beep 30 s, 20 s and 10 s
  * before, one every second for the last 5 s, and a longer end tone at the point itself. Cues at or
  * before the start are dropped, cues on the same second are merged (an end tone wins), and nothing
  * sounds after the maximum.
