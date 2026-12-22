@@ -5,7 +5,7 @@
  *
  * `VITE_GOOGLE_CLIENT_ID` overrides it at build time; the end-to-end tests use that.
  */
-const CONFIGURED = '';
+const CONFIGURED = '363801105820-64mnj4blfbbg6j48fvdjom7282qc3tgl.apps.googleusercontent.com';
 
 export const GOOGLE_CLIENT_ID: string = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || CONFIGURED;
 
