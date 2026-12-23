@@ -15,9 +15,13 @@ import { Runner } from './runner/Runner';
 import { Summary } from './runner/Summary';
 import { History } from './screens/History';
 import { PlanDetail } from './screens/PlanDetail';
+import { LogDayEditor } from './screens/LogDayEditor';
+import { Calendar } from './screens/Calendar';
+import { Progression } from './screens/Progression';
 import { Plans } from './screens/Plans';
 import { Settings } from './screens/Settings';
 import { Today } from './screens/Today';
+import { WeeklyLoad } from './screens/WeeklyLoad';
 import { Editor } from './editor/Editor';
 
 type Tab = keyof typeof strings.tabs;
@@ -26,11 +30,17 @@ const TABS = Object.keys(strings.tabs) as Tab[];
 const tabOf = (route: Route): Tab => {
   switch (route.name) {
     case 'plan':
+    case 'planProgression':
+    case 'planLoad':
     case 'schedule':
     case 'edit':
       return 'plans';
     case 'log':
+    case 'logProgression':
+    case 'logLoad':
+    case 'calendar':
     case 'logDay':
+    case 'logDayEdit':
     case 'sessionDetail':
     case 'exercise':
       return 'history';
@@ -52,12 +62,22 @@ function Screen({ route }: { route: Route }) {
       return <PlanDetail planId={route.planId} />;
     case 'schedule':
       return <Scheduler planId={route.planId} />;
+    case 'planProgression':
+      return <Progression planId={route.planId} />;
+    case 'logProgression':
+      return <Progression logId={route.logId} />;
+    case 'planLoad':
+      return <WeeklyLoad planId={route.planId} />;
+    case 'logLoad':
+      return <WeeklyLoad logId={route.logId} />;
     case 'log':
       return <LogDetail logId={route.logId} />;
     case 'sessionDetail':
       return <SessionDetail sessionId={route.sessionId} />;
     case 'exercise':
       return <ExerciseHistory exerciseKey={route.key} />;
+    case 'logDayEdit':
+      return <LogDayEditor key={`${route.logId}/${route.dayId}`} logId={route.logId} dayId={route.dayId} {...(route.entryId ? { entryId: route.entryId } : {})} />;
     case 'logDay':
       return <LogDay logId={route.logId} dayId={route.dayId} />;
     case 'session':
@@ -66,6 +86,8 @@ function Screen({ route }: { route: Route }) {
       return <Summary sessionId={route.sessionId} />;
     case 'edit':
       return <Editor key={route.planId} planId={route.planId} edit={route.edit} />;
+    case 'calendar':
+      return <Calendar {...(route.month ? { month: route.month } : {})} />;
     case 'history':
       return <History />;
     case 'settings':
@@ -87,7 +109,7 @@ export function App() {
 
   return (
     // Phones: top bar and bottom tabs. Wide screens: a side rail beside the content. The editor hides the bottom tabs on phones.
-    <div class={`shell${route.name === 'edit' || route.name === 'session' || route.name === 'summary' ? ' immersive' : ''}`}>
+    <div class={`shell${immersive ? ' immersive' : ''}`}>
       <nav class="tabs" aria-label="Main">
         <span class="brand">{strings.appName}</span>
         {TABS.map((key) => (

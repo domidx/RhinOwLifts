@@ -18,7 +18,7 @@ import {
 import { newId, type IdFactory } from '../domain/ids';
 import type { Plan, Settings, TrainingLog } from '../domain/types';
 import { DriveError, type RemoteFile, type RemoteStore } from '../storage/DriveProvider';
-import type { Entity, SyncMeta, SyncStore } from '../storage/StorageProvider';
+import type { Entity, SyncMeta, SyncOutcome, SyncStore } from '../storage/StorageProvider';
 
 /** How the first sign-in with data on both sides is resolved (SYN-4). */
 export type FirstSignIn = 'merge' | 'cloud' | 'device';
@@ -45,7 +45,7 @@ export interface EngineOptions {
   inProgressPushMs?: number;
 }
 
-/** The file changed in Drive between listing it and writing it. */
+/** The entity changed, in Drive or here, while sync was working on it: look at it again. */
 class ConcurrentEdit extends Error {}
 
 export class SyncEngine {
@@ -103,7 +103,10 @@ export class SyncEngine {
   }
 
   private async cycle(mode: FirstSignIn | 'normal'): Promise<SyncReport> {
-    if (mode === 'cloud') await this.local.clearAll();
+    if (mode === 'cloud') {
+      await this.remote.list(); // be sure Drive answers before anything here is deleted
+      await this.local.clearAll();
+    }
     let report = empty();
     for (let pass = 0; pass < 3; pass++) {
       const result = await this.pass(mode === 'device' && pass === 0);
@@ -136,14 +139,13 @@ export class SyncEngine {
     logs.forEach((l) => add({ kind: 'log', id: l.id }));
     metas.filter((m) => m.deleted).forEach((m) => add({ kind: m.kind, id: m.id }));
     remoteByKey.forEach(({ ref }) => add(ref));
-    const metaByKey = new Map(metas.map((m) => [m.key, m]));
 
     const order = { settings: 0, plan: 1, log: 2 } as const;
     for (const ref of [...refs.values()].sort((a, b) => order[a.kind] - order[b.kind])) {
       if (this.opts.isBusy?.(ref)) continue;
       const key = metaKey(ref);
       try {
-        const created = await this.one(ref, remoteByKey.get(key)?.file, metaByKey.get(key), overwrite, report);
+        const created = await this.one(ref, remoteByKey.get(key)?.file, overwrite, report);
         if (created) again = true;
       } catch (error) {
         if (error instanceof ConcurrentEdit) again = true;
@@ -155,7 +157,9 @@ export class SyncEngine {
   }
 
   /** Syncs one entity. Returns true when it created something that needs another pass. */
-  private async one(ref: EntityRef, file: RemoteFile | undefined, meta: SyncMeta | undefined, overwrite: boolean, report: SyncReport): Promise<boolean> {
+  private async one(ref: EntityRef, file: RemoteFile | undefined, overwrite: boolean, report: SyncReport): Promise<boolean> {
+    // Read now, not at the start of the pass, and the metadata first: a later save then shows as a new `rev`.
+    const meta = await this.local.getMeta(ref);
     const local = await this.get(ref);
     const live = local !== undefined;
     const deletedLocal = !live && meta?.deleted === true;
@@ -207,7 +211,7 @@ export class SyncEngine {
         await this.push(ref, s.local!, file, next?.rev ?? 0, report);
         return false;
       }
-      await this.local.syncUpdate(ref, at, () => ({ entity: 'delete', dirty: false, deletedAt: t.deletedAt }));
+      await this.replace(ref, at, s.meta, { entity: 'delete', dirty: false, deletedAt: t.deletedAt });
       if (s.live) report.deleted += 1;
       return false;
     }
@@ -218,12 +222,12 @@ export class SyncEngine {
         await this.pushTombstone(ref, file, s.meta, report); // our deletion is the later change
         return false;
       }
-      await this.local.syncUpdate(ref, at, () => ({ entity: remoteEntity, dirty: false }));
+      await this.replace(ref, at, s.meta, { entity: remoteEntity, dirty: false });
       report.pulled += 1;
       return false;
     }
     if (!s.dirty) {
-      await this.local.syncUpdate(ref, at, () => ({ entity: remoteEntity, dirty: false }));
+      await this.replace(ref, at, s.meta, { entity: remoteEntity, dirty: false });
       report.pulled += 1;
       return false;
     }
@@ -231,7 +235,8 @@ export class SyncEngine {
     // Changed on both sides: merge inside the database transaction, so a save made meanwhile is not lost.
     let created = false;
     const next = await this.local.syncUpdate(ref, at, (current) => {
-      const mine = current ?? s.local!;
+      if (!current) throw new ConcurrentEdit(); // deleted meanwhile
+      const mine = current;
       if (ref.kind === 'plan') {
         const m = mergePlan(mine as Plan, remoteEntity as Plan, nowIso, this.make);
         if (m.conflictCopy) {
@@ -249,6 +254,14 @@ export class SyncEngine {
       if (merged) await this.push(ref, merged, file, next.rev, report);
     }
     return created;
+  }
+
+  /** Overwrites or deletes the local entity, unless it was saved after it was looked at. */
+  private replace(ref: EntityRef, at: { fileId: string; modifiedTime: string }, seen: SyncMeta | undefined, outcome: SyncOutcome) {
+    return this.local.syncUpdate(ref, at, (_current, meta) => {
+      if ((meta?.rev ?? 0) !== (seen?.rev ?? 0)) throw new ConcurrentEdit();
+      return outcome;
+    });
   }
 
   private get(ref: EntityRef): Promise<Entity | undefined> {

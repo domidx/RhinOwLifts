@@ -115,10 +115,11 @@ describe('logService', () => {
     await expect(logs.redoDay(log.id, d1!.dayId, d1!.date)).rejects.toThrow('Nothing to redo');
     await expect(logs.redoDay(log.id, d3!.dayId, d3!.date)).rejects.toThrow('Nothing to redo');
 
-    // Discard the in-progress run: the superseded one is current again, and a tombstone is kept.
+    // Discard the redo: the earlier result counts again, and a tombstone is kept.
     await logs.discardSession(log.id, redo.id);
     let stored = (await logs.get(log.id))!;
-    expect(stored.sessions.map((x) => x.status)).toEqual(['superseded']);
+    expect(stored.sessions.map((x) => x.status)).toEqual(['completed']);
+    expect(stored.sessions[0]!.note).toBe('ok');
     expect(stored.deletedSessions?.map((x) => x.id)).toEqual([redo.id]);
 
     // Skip and unskip.
@@ -134,5 +135,18 @@ describe('logService', () => {
     stored = (await logs.get(log.id))!;
     expect(stored.sessions).toEqual([]);
     expect(stored.deletedSessions).toHaveLength(3);
+  });
+
+  it('restores a skipped day after its redo is discarded, and nothing after a plain discard', async () => {
+    const { logs, plan } = await setup();
+    const log = await logs.create(plan.id, 'L', '2027-01-04');
+    const [d1, d2] = log.schedule;
+    await logs.skipDay(log.id, d1!.dayId, d1!.date, 'ill');
+    const redo = await logs.redoDay(log.id, d1!.dayId, d1!.date);
+    await logs.discardSession(log.id, redo.id);
+    expect((await logs.get(log.id))!.sessions).toMatchObject([{ status: 'skipped', note: 'ill' }]);
+    const run = await logs.startDay(log.id, d2!.dayId, d2!.date, false);
+    await logs.discardSession(log.id, run.id);
+    expect((await logs.get(log.id))!.sessions).toHaveLength(1);
   });
 });

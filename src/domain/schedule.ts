@@ -47,6 +47,25 @@ export function createLog(
   };
 }
 
+/** A second, independent copy of a log. Sessions get new ids too: screens find a session by its id alone. */
+export function copyLog(log: TrainingLog, make: IdFactory = newId, now = new Date().toISOString()): TrainingLog {
+  const { deletedSessions: _gone, ...rest } = log;
+  return { ...rest, id: make(), updatedAt: now, sessions: log.sessions.map((s) => ({ ...s, id: make() })) };
+}
+
+/**
+ * The result that a redo replaced: the latest superseded session of the same day. Undefined unless
+ * `sessionId` is a redo that is still in progress.
+ */
+export function replacedBy(log: TrainingLog, sessionId: string): Session | undefined {
+  const running = log.sessions.find((s) => s.id === sessionId && s.status === 'in-progress');
+  if (!running) return undefined;
+  return log.sessions
+    .filter((s) => s.dayId === running.dayId && s.status === 'superseded')
+    .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
+    .at(-1);
+}
+
 export type DayStatus = 'planned' | 'in-progress' | 'completed' | 'skipped';
 
 /** The newest session that has not been superseded decides a day's status. */
@@ -118,3 +137,7 @@ export function nextState(log: TrainingLog, today: string): NextState {
 
 export const nextDate = (state: NextState): string =>
   state.kind === 'done' ? '9999-12-31' : state.item.date;
+
+/** Planned (not yet started) days dated on or before `date`, oldest first. */
+export const plannedDaysUpTo = (log: TrainingLog, date: string): { dayId: string; date: string }[] =>
+  log.schedule.filter((i) => i.date <= date && dayStatus(log, i.dayId) === 'planned').sort((a, b) => a.date.localeCompare(b.date));

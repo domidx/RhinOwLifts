@@ -78,12 +78,13 @@ export function createSyncService(deps: SyncDeps) {
     timer = window.setTimeout(() => void run('normal'), ms);
   };
 
-  async function run(mode: FirstSignIn | 'normal'): Promise<void> {
+  /** Resolves true when the sync finished. */
+  async function run(mode: FirstSignIn | 'normal'): Promise<boolean> {
     clearTimer();
-    if (!view.account) return;
+    if (!view.account) return false;
     if (!navigator.onLine) {
       set({ status: { state: 'offline' } });
-      return;
+      return false;
     }
     set({ status: { state: 'syncing' } });
     try {
@@ -93,8 +94,10 @@ export function createSyncService(deps: SyncDeps) {
       backoff = BACKOFF_START;
       set({ status: { state: 'synced' }, lastSyncedAt: at, problems: report.problems });
       if (report.retryInMs !== undefined) later(report.retryInMs);
+      return true;
     } catch (e) {
       fail(e);
+      return false;
     }
   }
 
@@ -124,7 +127,7 @@ export function createSyncService(deps: SyncDeps) {
     if (!email) return;
     set({ status: { state: 'syncing' } });
     try {
-      if ((await local.getState<string>(INITIALISED)) === email) return await run('normal');
+      if ((await local.getState<string>(INITIALISED)) === email) return void (await run('normal'));
       const { local: l, remote: r } = await engine.peek();
       if (l > 0 && r > 0) {
         set({ status: { state: 'choose', local: l, remote: r } });
@@ -207,16 +210,16 @@ export function createSyncService(deps: SyncDeps) {
       await begin();
     },
 
-    syncNow(): Promise<void> {
-      return run('normal');
+    async syncNow(): Promise<void> {
+      await run('normal');
     },
 
     /** The answer to the first sign-in question. */
     async choose(mode: FirstSignIn): Promise<void> {
       const email = view.account?.email;
       if (!email) return;
-      await local.setState(INITIALISED, email);
-      await run(mode);
+      // Recorded only after success, so that a failed first sync asks the question again next time.
+      if (await run(mode)) await local.setState(INITIALISED, email);
     },
 
     /** Declines the first sign-in: the account stays signed out. */

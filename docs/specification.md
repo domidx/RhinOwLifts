@@ -259,7 +259,7 @@ The primary button has one job: it marks the end of the current set and restarts
 - **Per-side exercises.** The set row shows “each side”. One press covers the set; there are no left and right buttons.
 - **Optional sets** (including the extra sets of a count range) are dimmed and have a **Skip** action. They never block an exercise from counting as complete.
 - **Skip an exercise.** A **Skip** button on the exercise card leaves its remaining sets not done and opens the next exercise. The countdown is not affected.
-- **Undo.** After a press, Skip or a set edit, a 5-second undo message restores the previous state, including the countdown exactly as it was.
+- **Undo.** After a press, Skip or a set edit, a 5-second undo message restores the previous state, including the countdown exactly as it was. After skipping or removing an exercise or set it stays for 8 seconds.
 - **Manual correction.** Tapping a row’s done mark toggles it and corrects the record without touching the countdown.
 
 ### Adjusting sets, reps and weight on the day
@@ -451,7 +451,7 @@ Mobile-first, portrait. A bottom tab bar has four tabs: **Today**, **Plans**, **
 
 | Screen | Route | Purpose and key elements |
 | --- | --- | --- |
-| Today | `#/today` | A Resume card for an in-progress session. For every active log: its name, next unfinished training day, planned date and status (today, upcoming, overdue), with Start and Skip day. On a rest day: “Rest day” and the next workout date. With no active log: a prompt to schedule a plan or load the sample. |
+| Today | `#/today` | A Resume card for an in-progress session. For every active log: its name, next unfinished training day, planned date and status (today, upcoming, overdue), the day’s exercises with sets, reps and weight, and Start and Skip day. On a rest day: “Rest day” and the next workout date. With no active log: a prompt to schedule a plan or load the sample. |
 | Plans | `#/plans` | Plan list with create, import, schedule, duplicate, export, delete. |
 | Plan detail | `#/plans/:planId` | Weeks as rows of day cells (training and rest days), week kind tags, Schedule, Edit, Export. |
 | Scheduler | `#/plans/:planId/schedule` | Log name, start date with weekday, week-by-week review of dates and weekdays, Schedule. |

@@ -35,6 +35,8 @@ for (const scheme of ['light', 'dark'] as const) {
       ['#/settings/data', 'Settings'],
       [planHref!, 'Plans'],
       [`${planHref}/edit`, 'Plans'],
+      [`${planHref}/progression`, 'Plans'],
+      ['#/history/calendar', 'History'],
     ] as const) {
       await page.goto(`./${hash.startsWith('#') ? hash : `#${hash.replace(/^#/, '')}`}`);
       await expect(page.getByRole('heading', { name: heading, exact: true, level: 1 })).toBeVisible();

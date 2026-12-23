@@ -3,29 +3,30 @@ import { strings } from '../../config/strings';
 import { formatDate, todayLocal } from '../../domain/dates';
 import { exportFileName, serialize } from '../../domain/exportFile';
 import { currentMaxes } from '../../domain/history';
-import { dayStatus, progress, weekComplete } from '../../domain/schedule';
+import { dayStatus, plannedDaysUpTo, progress, weekComplete } from '../../domain/schedule';
 import { logService } from '../../services';
 import { ActionBar } from '../ActionBar';
-import { ConfirmDialog, Crumbs, Dialog, Tag } from '../components';
+import { CatchUpDialog } from '../MarkDone';
+import { ConfirmDialog, Crumbs, Dialog, Tag, NotFound } from '../components';
 import { DayTag } from '../DayTag';
 import { exportActions } from '../exportActions';
 import { NumberInput, TextField } from '../fields';
 import { useLoad } from '../hooks';
-import { logDayHref } from '../route';
+import { logDayHref, logLoadHref, logProgressionHref } from '../route';
 
 const t = strings.log;
 
 export function LogDetail({ logId }: { logId: string }) {
   const load = useCallback(() => logService.get(logId), [logId]);
-  const { data: log, failed, reload } = useLoad(load);
+  const { data: log, failed, loaded, reload } = useLoad(load);
   const [name, setName] = useState<string>();
-  const [dialog, setDialog] = useState<'shift' | 'delete' | 'refresh'>();
+  const [dialog, setDialog] = useState<'shift' | 'delete' | 'refresh' | 'catchup'>();
   const [days, setDays] = useState(1);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   if (failed) return <p role="alert">{strings.status.storageError}</p>;
-  if (log === undefined) return null;
+  if (log === undefined) return loaded ? <NotFound message={t.notFound} /> : null;
   const today = todayLocal();
   const { done, total } = progress(log);
   const remaining = log.schedule.filter((i) => dayStatus(log, i.dayId) === 'planned').length;
@@ -63,7 +64,10 @@ export function LogDetail({ logId }: { logId: string }) {
               disabled: !(name ?? log.name).trim() || (name ?? log.name) === log.name,
               onClick: guard(() => logService.rename(log.id, (name ?? log.name).trim())),
             },
+            { key: 'progression', label: strings.progression.button, href: logProgressionHref(log.id) },
+            { key: 'load', label: strings.load.title, href: logLoadHref(log.id) },
             { key: 'shift', label: t.shiftRemaining, disabled: remaining === 0, onClick: () => setDialog('shift') },
+            { key: 'catchup', label: strings.markDone.catchUp, disabled: remaining === 0, onClick: () => setDialog('catchup') },
             { key: 'refresh', label: t.refresh, disabled: remaining === 0, onClick: () => setDialog('refresh') },
             ...(log.status === 'active'
               ? [
@@ -146,6 +150,23 @@ export function LogDetail({ logId }: { logId: string }) {
             </button>
           </div>
         </Dialog>
+      )}
+      {dialog === 'catchup' && (
+        <CatchUpDialog
+          defaultDate={todayLocal()}
+          count={(date) => plannedDaysUpTo(log, date).length}
+          onCancel={() => setDialog(undefined)}
+          onConfirm={(date) => {
+            setDialog(undefined);
+            void logService.markDoneUpTo(log.id, date).then(
+              (n) => {
+                setNotice(strings.markDone.catchUpDone(n));
+                reload();
+              },
+              () => setError(strings.status.storageError),
+            );
+          }}
+        />
       )}
       {dialog === 'refresh' && (
         <Dialog title={t.refreshTitle} onClose={() => setDialog(undefined)}>

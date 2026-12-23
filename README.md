@@ -30,9 +30,15 @@ It replaces a spreadsheet logbook (a 12-week squat and weightlifting cycle). Pla
 | **Plans** | Weeks, days, exercises and set groups with an editor: add, remove, duplicate and reorder (drag handles and up/down buttons). Set ranges (`3–4 × 5`), weight ranges, complexes (`1+1`), per-side exercises, warm-up, work and attempt sets, optional sets, deload and test weeks. "Duplicate week with adjustment" applies a kg or percent change to every weight, rounded to your step. Plain validation messages; an invalid plan cannot be saved. Autosave and one level of undo. |
 | **Exercise library** | Each plan has a library of exercises (name, description, parts, per side, default rest). Edit an entry once and every use follows. |
 | **Scheduling** | Pick a plan and a start date; the app dates every training day (rest days stay gaps) and creates a **training log** that holds its own copy of the plan, so later plan edits never change a running log. Run several logs at once, schedule the same plan twice, rename, complete, abandon, delete or export a log. Start a day on another date and choose Shift, Keep dates or Cancel. Shift remaining days by any number of days. Refresh unfinished days from the plan. |
+| **Marking days done** | **Mark as done** on a planned day (log page, day page, session page) records it as completed without running it: sets are done as planned (a rep range uses its top, a weight range its bottom; optional sets are left out). Choose the date it was done; it defaults to the planned day if that is in the past. **Mark days done up to…** on a log does this for every due day at once. The date of any recorded session can be changed in its detail screen. |
+| **Exercise progression** | **Exercise progression** on a plan lists every exercise with, per day, the prescribed sets, reps and weight. On a log it also shows what was done for finished days, and the prescription for days still to come. |
+| **Edit an upcoming day** | **Edit day** on a planned day of a log opens the day editor on the log's own copy of the plan. The plan itself is not changed; days already started cannot be edited. |
+| **Calendar** | History → **Calendar** shows a month with done, skipped, in-progress and planned days from all logs; tap a date to open its workouts. |
+| **Rest notifications** | Optional (Settings). Asks for permission when you switch it on. If the app is in the background when a rest ends, a notification is shown. |
 | **Workout runner** | One page per exercise. One button per set marks it done and starts the rest. The countdown runs into negative time so you can see how long you really rested. Change reps, weight, number of sets on the day; add or skip sets; skip an exercise; undo for 5 seconds; record RPE (optional); made or missed for attempt sets. Survives screen lock, reload and killing the app. |
 | **Rest timer** | Counts down from your maximum rest. Beeps 30 s, 20 s and 10 s before the minimum and maximum, every second for the last 5 s, and an end tone. Beeps are scheduled on the audio clock so they stay on time. Vibration, volume, keep-screen-awake and a "beep on silent" option for iPhone are in Settings. |
 | **History and progress** | Sessions grouped by log, planned versus actual per set, edit or delete a past session, skip or redo a day. Per-exercise history with a line chart of your heaviest set, personal-best markers, and a "current maxes" panel after a test week. |
+| **Weekly load** | Charts of volume and average weight per week, planned beside done, from a log or a plan. |
 | **Import and export** | Plans (`.plan.json`), logs (`.log.json`) and a full backup (`.backup.json`). File picker, drag and drop, or paste. Errors name the exact location. Newer file versions and unknown types are refused. |
 | **Sync (optional)** | Google sign-in; data stored in the hidden app folder of your Drive. Works offline and catches up. Conflicts are resolved by documented rules, never by silent loss. |
 | **PWA** | Installable, fully offline, update prompt that never interrupts a workout, iOS and Android home-screen support, a "Today's workout" shortcut. |
@@ -42,7 +48,7 @@ It replaces a spreadsheet logbook (a 12-week squat and weightlifting cycle). Pla
 
 1. **Get a plan.** On Today tap **Load sample plan**, import a file, or create one under **Plans → New plan**.
 2. **Schedule it.** On the plan tap **Schedule**, name the log, choose the start date, review the dates, tap **Schedule**.
-3. **Train.** Today lists every active log with its next day. Tap **Start**. After each set press the big button. Edit a set by tapping its row. Finish with **Finish workout**.
+3. **Train.** Today lists every active log with its next day and its exercises. During a workout the plates for each end of the bar are shown (set your bar and plates under **Settings**). Tap **Start**. After each set press the big button. Edit a set by tapping its row. Finish with **Finish workout**.
 4. **Look back.** **History** shows sessions and logs. Open an exercise to see its chart and personal best.
 5. **Missed a day?** Open the day in the log: **Skip day** or **Redo day**. Or **Shift remaining days** on the log page.
 
@@ -67,7 +73,7 @@ Set notation everywhere is the spreadsheet style: `5 × 5 @ 102.5 kg`, `3–4 ×
 
 **Files.** Everything is plain JSON with a `schemaVersion`, so you can read, share and archive it. `Plans → Export` writes `<name>.plan.json`; a log page exports `<name>.log.json` (plan copy, schedule and all sessions). A plan is shared by sending its file.
 
-**Backup.** `Settings → Import and export → Export backup` writes every plan, log and your settings to one file. Restoring offers **Merge** (keeps what you have, adds the backup, keeps both versions of a plan that differs) or **Replace everything**. Make a backup before trying anything drastic.
+**Backup.** `Settings → Import and export → Export backup` writes every plan, log and your settings to one file. Restoring offers **Merge** (keeps what you have, adds the backup, keeps both versions of a plan that differs) or **Replace everything**. If you are not signed in, Today suggests a backup when the last one is over two weeks old. Make a backup before trying anything drastic.
 
 **Sync rules** (when signed in):
 
@@ -128,7 +134,7 @@ Conventions: all English text lives in `src/config/strings.ts`; dates are `YYYY-
 - **Unit tests** cover the pure rules: validation, migration, import and export, backup, scheduling, session and runner transitions, beep schedule, history, sync merge rules, the Drive client, the sync engine (two simulated devices, offline edits, deletions, concurrency), Google auth, and scale (52-week plans, five years of sessions).
 - **End-to-end tests** (Pixel 7 emulation and a desktop layout) cover plans, scheduling and shifting, the runner and rest timer with a fake clock, history, backup, drag reordering, the logo, offline start and the update flow. Sync is tested with a fake Google script and a fake Drive shared by two browser contexts.
 - **Accessibility:** axe checks WCAG 2.2 A and AA, including colour contrast, on every main screen in light and dark. Touch targets are at least 48 px; the countdown is conveyed by text as well as colour; `prefers-reduced-motion` and `prefers-color-scheme` are respected.
-- **Performance:** start-up JavaScript is about 67 KB gzipped against a 300 KB budget.
+- **Performance:** start-up JavaScript is about 80 KB gzipped against a 300 KB budget.
 
 What automated tests cannot cover is real Google sign-in and real phones. See the checklist below.
 
@@ -162,9 +168,7 @@ Do these on a real phone, because they cannot be automated here:
 
 ## Known gaps
 
-- Editing a single upcoming day inside a log (LOG-6) is not built; edit the plan and use **Refresh from plan**.
-- No calendar view of sessions (HIS-7).
-- No rest-end notifications while the app is in the background (PWA-7): browsers cannot do this reliably without a push server. Keep the screen awake instead.
+- Rest-end notifications (PWA-7) rely on a timer in the background page. Without a push server a browser may pause a background app, so the alert can be late or missing. Keeping the screen on is the reliable option.
 - Weights are in kilograms only.
 - English only.
 - Unknown fields in an imported file are refused with the path named rather than silently dropped.

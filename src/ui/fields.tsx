@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { strings } from '../config/strings';
 import type { Range, Reps } from '../domain/types';
 
@@ -35,12 +35,16 @@ export function NumberInput(p: {
   integer?: boolean;
 }) {
   const [text, setText] = useState(fmt(p.value));
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    // An emptied field stays empty while it is being retyped, even if the value falls back to the plan's.
+    if (text.trim() === '' && document.activeElement === input.current) return;
     if (!Object.is(parse(text), p.value ?? NaN)) setText(fmt(p.value));
   }, [p.value]);
   const bad = text.trim() !== '' && Number.isNaN(parse(text));
   return (
     <input
+      ref={input}
       class="num"
       type="text"
       inputMode={p.integer ? 'numeric' : 'decimal'}
@@ -51,6 +55,7 @@ export function NumberInput(p: {
         setText(e.currentTarget.value);
         p.onChange(parse(e.currentTarget.value));
       }}
+      onBlur={() => text.trim() === '' && setText(fmt(p.value))}
     />
   );
 }

@@ -1,24 +1,24 @@
 import { useCallback, useState } from 'preact/hooks';
 import { strings } from '../../config/strings';
 import { formatDate, todayLocal } from '../../domain/dates';
-import { formatSets } from '../../domain/format';
-import { hasKey } from '../../domain/planEdit';
-import { currentSession, dayStatus, findDay } from '../../domain/schedule';
+import { currentSession, dayStatus, findDay, replacedBy } from '../../domain/schedule';
 import { logService } from '../../services';
-import { ConfirmDialog, Crumbs } from '../components';
+import { ConfirmDialog, Crumbs, NotFound } from '../components';
 import { DayActions } from '../DayActions';
 import { DayTag } from '../DayTag';
+import { ExerciseList } from '../ExerciseList';
+import { MarkDoneDialog } from '../MarkDone';
 import { useLoad } from '../hooks';
-import { logHref, sessionDetailHref, sessionHref } from '../route';
+import { logHref, sessionDetailHref, sessionHref, logDayEditHref } from '../route';
 
 const t = strings.log;
 
 export function LogDay({ logId, dayId }: { logId: string; dayId: string }) {
   const load = useCallback(() => logService.get(logId), [logId]);
-  const { data: log, failed, reload } = useLoad(load);
-  const [confirm, setConfirm] = useState<'redo' | 'discard'>();
+  const { data: log, failed, loaded, reload } = useLoad(load);
+  const [confirm, setConfirm] = useState<'redo' | 'discard' | 'done'>();
   if (failed) return <p role="alert">{strings.status.storageError}</p>;
-  if (log === undefined) return null;
+  if (log === undefined) return loaded ? <NotFound message={t.notFound} /> : null;
   const found = findDay(log, dayId);
   const planned = log.schedule.find((i) => i.dayId === dayId)?.date;
   if (!found || !planned) return <p role="alert">{t.dayNotFound}</p>;
@@ -49,13 +49,26 @@ export function LogDay({ logId, dayId }: { logId: string; dayId: string }) {
         {day.note && <p class="muted">{day.note}</p>}
         {session?.note && <p>{session.note}</p>}
         {status === 'planned' && log.status === 'active' && (
-          <DayActions logId={log.id} dayId={dayId} planned={planned} today={today} onChanged={reload} />
+          <>
+            <DayActions logId={log.id} dayId={dayId} planned={planned} today={today} onChanged={reload} />
+            <p>
+              <button type="button" class="button secondary" onClick={() => setConfirm('done')}>
+                {strings.markDone.button}
+              </button>{' '}
+              <a class="button secondary" href={logDayEditHref(log.id, dayId)}>
+                {strings.logEdit.button}
+              </a>
+            </p>
+          </>
         )}
         {status === 'in-progress' && session && (
           <div class="row wrap">
             <a class="button" href={sessionHref(session.id)}>
               {strings.today.resumeButton}
             </a>
+            <button type="button" class="button secondary" onClick={() => setConfirm('done')}>
+              {strings.markDone.button}
+            </button>
             <button type="button" class="button danger" onClick={() => setConfirm('discard')}>
               {t.discard}
             </button>
@@ -78,6 +91,18 @@ export function LogDay({ logId, dayId }: { logId: string; dayId: string }) {
             )}
           </div>
         )}
+        {confirm === 'done' && (
+          <MarkDoneDialog
+            defaultDate={session?.status === 'in-progress' ? session.date : planned < today ? planned : today}
+            onCancel={() => setConfirm(undefined)}
+            onConfirm={(date) =>
+              void logService.markDone(log.id, dayId, date).then(() => {
+                setConfirm(undefined);
+                reload();
+              })
+            }
+          />
+        )}
         {confirm === 'redo' && (
           <ConfirmDialog
             title={t.redoTitle}
@@ -92,27 +117,16 @@ export function LogDay({ logId, dayId }: { logId: string; dayId: string }) {
         {confirm === 'discard' && session && (
           <ConfirmDialog
             title={strings.session.discardTitle}
-            message={strings.session.discardMessage}
+            message={replacedBy(log, session.id) ? strings.session.discardRedoMessage : strings.session.discardMessage}
             confirmLabel={t.discard}
             onCancel={() => setConfirm(undefined)}
             onConfirm={() => void logService.discardSession(log.id, session.id).then(() => { setConfirm(undefined); reload(); })}
           />
         )}
       </section>
-      <ol class="list">
-        {day.exercises.map((entry, i) => {
-          const ex = hasKey(log.plan.exercises, entry.exercise) ? log.plan.exercises[entry.exercise] : undefined;
-          return (
-            <li key={entry.id} class="card">
-              <strong>
-                {String.fromCharCode(65 + (i % 26))}. {ex?.name ?? entry.exercise}
-              </strong>
-              <p class="muted">{formatSets(entry.sets, ex)}</p>
-              {entry.note && <p class="muted">{entry.note}</p>}
-            </li>
-          );
-        })}
-      </ol>
+      <section class="card">
+        <ExerciseList plan={log.plan} day={day} />
+      </section>
     </>
   );
 }

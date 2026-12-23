@@ -3,6 +3,7 @@ import type { Issue } from './errors';
 import { DEFAULT_SETTINGS } from './settings';
 import { mergeLog, mergePlan, mergeSettings } from './sync';
 import { newId, type IdFactory } from './ids';
+import { PLATE_SIZES } from './plates';
 import { SCHEMA_VERSION, type Plan, type Settings, type TrainingLog } from './types';
 
 export interface Backup {
@@ -43,10 +44,16 @@ export function sanitizeSettings(raw: unknown): Settings | undefined {
     soundInSilentMode: bool('soundInSilentMode'),
     vibration: bool('vibration'),
     keepScreenAwake: bool('keepScreenAwake'),
+    restNotifications: bool('restNotifications'),
     theme,
     weightStepKg: num('weightStepKg', 0.01, 1000),
     restTimerForWarmups: bool('restTimerForWarmups'),
     rpeEntry: bool('rpeEntry'),
+    showPlates: bool('showPlates'),
+    barKg: num('barKg', 0, 100),
+    collarKg: num('collarKg', 0, 25),
+    plates: Array.isArray(r.plates) ? PLATE_SIZES.filter((size) => (r.plates as unknown[]).includes(size)) : [...d.plates],
+    noBarExercises: Array.isArray(r.noBarExercises) ? r.noBarExercises.filter((k): k is string => typeof k === 'string') : [],
     updatedAt,
   };
 }

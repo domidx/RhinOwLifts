@@ -75,12 +75,12 @@ export function personalBests(session: Session, logs: TrainingLog[]): { name: st
   return result;
 }
 
-/** The weight last used per exercise name, from the most recently finished completed sessions. */
+/** The weight last used per exercise name, from the completed sessions, latest workout date last. */
 export function lastWeights(logs: TrainingLog[], exceptSessionId?: string): LastWeights {
   const sessions = logs
     .flatMap((l) => l.sessions)
     .filter((s) => s.status === 'completed' && s.id !== exceptSessionId)
-    .sort((a, b) => (a.finishedAt ?? a.date).localeCompare(b.finishedAt ?? b.date));
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.finishedAt ?? '').localeCompare(b.finishedAt ?? ''));
   const map = new Map<string, number>();
   for (const s of sessions)
     for (const e of s.entries) {

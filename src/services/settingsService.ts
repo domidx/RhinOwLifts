@@ -50,8 +50,11 @@ export type SettingsService = ReturnType<typeof createSettingsService>;
 export function useSettings(service: SettingsService): Settings {
   const [s, setS] = useState(service.get);
   useEffect(() => {
+    const unsubscribe = service.subscribe(setS);
+    // The load may have finished between the first render and this subscription.
+    setS(service.get());
     void service.load();
-    return service.subscribe(setS);
+    return unsubscribe;
   }, [service]);
   return s;
 }

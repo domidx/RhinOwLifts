@@ -1,14 +1,14 @@
 import { backupFile, backupFileName, planRestore, type Backup } from '../domain/backup';
+import { todayLocal } from '../domain/dates';
 import { serialize } from '../domain/exportFile';
 import type { StorageProvider } from '../storage/StorageProvider';
 
 export function createBackupService(storage: StorageProvider, appVersion: string) {
-  const today = () => new Date().toISOString().slice(0, 10);
   return {
     async create(): Promise<{ name: string; text: string }> {
       const [plans, logs, settings] = await Promise.all([storage.listPlans(), storage.listLogs(), storage.getSettings()]);
       const now = new Date().toISOString();
-      return { name: backupFileName(today()), text: serialize(backupFile(plans, logs, settings, now, appVersion)) };
+      return { name: backupFileName(todayLocal()), text: serialize(backupFile(plans, logs, settings, now, appVersion)) };
     },
     /** Replace deletes through the ordinary calls, so that sync carries the deletions to other devices. */
     async restore(backup: Backup, mode: 'merge' | 'replace'): Promise<{ plans: number; logs: number }> {

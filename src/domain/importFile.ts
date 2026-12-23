@@ -3,6 +3,7 @@ import { strings } from '../config/strings';
 import { describeErrors, type Issue } from './errors';
 import { validateLog, validatePlan } from './generated/validators';
 import { assignPlanIds, newId, type IdFactory } from './ids';
+import { repairLog } from './repair';
 import { migrate, type JsonObject } from './migrate';
 import { checkLog, checkPlan } from './semantic';
 import { prefixIssues, sanitizeSettings, type Backup } from './backup';
@@ -74,6 +75,9 @@ export function parseFile(text: string, make: IdFactory = newId): ParsedFile {
   const migrated = migrate(file);
   if (!migrated.ok) return fail(migrated.reason === 'newer' ? t.newer : t.badVersion);
   migrated.file = trimStrings(migrated.file);
+  if (type === 'training-log' && Array.isArray(migrated.file.sessions)) {
+    migrated.file = repairLog(migrated.file as unknown as TrainingLog) as unknown as JsonObject;
+  }
 
   const validator = type === 'training-plan' ? validatePlan : validateLog;
   if (!validator(migrated.file)) {

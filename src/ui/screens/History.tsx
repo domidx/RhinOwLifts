@@ -6,7 +6,7 @@ import { logService } from '../../services';
 import { summariseLog } from '../../services/logService';
 import { Tag } from '../components';
 import { useLoad } from '../hooks';
-import { exerciseHref, logHref, sessionDetailHref } from '../route';
+import { calendarHref, exerciseHref, logHref, sessionDetailHref } from '../route';
 
 const t = strings.history;
 
@@ -59,6 +59,11 @@ export function History() {
   );
   return (
     <>
+      <p>
+        <a class="button secondary" href={calendarHref}>
+          {strings.calendar.button}
+        </a>
+      </p>
       <h2>{t.logsTitle}</h2>
       {logs.length === 0 && <p class="muted">{t.empty}</p>}
       {active.length > 0 && list(active)}

@@ -26,12 +26,12 @@ export function SetFields(p: {
               step={1}
               integer
               min={0}
-              onChange={(v) => p.onChange({ reps: reps.map((x, k) => (k === i ? v : x)) })}
+              onChange={(v) => v !== undefined && p.onChange({ reps: reps.map((x, k) => (k === i ? v : x)) })}
             />
           ))}
         </div>
       ) : (
-        <Stepper label={t.reps} value={reps} step={1} integer min={0} onChange={(v) => p.onChange({ reps: v })} />
+        <Stepper label={t.reps} value={reps} step={1} integer min={0} onChange={(v) => v !== undefined && p.onChange({ reps: v })} />
       )}
       <Stepper
         label={t.weight}
@@ -54,7 +54,7 @@ function Stepper(p: {
   integer?: boolean;
   /** An empty value clears the number (bodyweight). */
   optional?: boolean;
-  onChange: (value: number) => void;
+  onChange: (value: number | undefined) => void;
 }) {
   const change = (delta: number) => p.onChange(Math.max(p.min, round((p.value ?? 0) + delta)));
   return (
@@ -69,8 +69,8 @@ function Stepper(p: {
           value={p.value}
           integer={p.integer}
           onChange={(v) => {
-            if (Number.isFinite(v) && v >= p.min) p.onChange(v);
-            else if (p.optional && Number.isNaN(v)) p.onChange(NaN);
+            if (Number.isFinite(v) && v >= p.min && (!p.integer || Number.isInteger(v))) p.onChange(v);
+            else if (p.optional && Number.isNaN(v)) p.onChange(undefined);
           }}
         />
         <button type="button" class="icon-btn" aria-label={`${p.label} +`} onClick={() => change(p.step)}>

@@ -5,7 +5,9 @@ import { findDay, nextDate, nextState, type NextState } from '../../domain/sched
 import type { TrainingLog } from '../../domain/types';
 import { logService, planService } from '../../services';
 import { Tag } from '../components';
+import { BackupReminder } from '../BackupReminder';
 import { DayActions } from '../DayActions';
+import { ExerciseList } from '../ExerciseList';
 import { useLoad } from '../hooks';
 import { logDayHref, logHref, sessionHref } from '../route';
 
@@ -77,6 +79,8 @@ function LogCard({ log, state, today, reload }: { log: TrainingLog; state: NextS
             </Tag>{' '}
             <span class="muted">{t.plannedFor(formatDate(state.item.date))}</span>
           </p>
+          {day.day.note && <p class="muted">{day.day.note}</p>}
+          <ExerciseList plan={log.plan} day={day.day} />
           <DayActions logId={log.id} dayId={day.day.id} planned={state.item.date} today={today} onChanged={reload} />
         </>
       )}
@@ -141,6 +145,7 @@ export function Today() {
       {cards.map(({ log, state }) => (
         <LogCard key={log.id} log={log} state={state} today={today} reload={reload} />
       ))}
+      <BackupReminder logs={logs} />
       {active.length === 0 && (
         <section class="card">
           <p>{t.noLog}</p>

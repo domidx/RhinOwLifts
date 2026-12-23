@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { DEFAULT_SETTINGS } from '../../domain/settings';
+import { settingsService } from '../../services';
+import { useSettings } from '../../services/settingsService';
 import { strings } from '../../config/strings';
 import { adjustWeights, cloneWeek, moveItem, newWeek, removeAt, trainingDayCount } from '../../domain/planEdit';
 import type { Adjustment } from '../../domain/planEdit';
@@ -14,7 +15,7 @@ const t = strings.editor;
 function AdjustDialog({ onApply, onClose }: { onApply: (a: Adjustment) => void; onClose: () => void }) {
   const [mode, setMode] = useState<Adjustment['mode']>('kg');
   const [amount, setAmount] = useState(2.5);
-  const [step, setStep] = useState(DEFAULT_SETTINGS.weightStepKg);
+  const [step, setStep] = useState(useSettings(settingsService).weightStepKg);
   const valid = Number.isFinite(amount) && Number.isFinite(step) && step > 0;
   return (
     <Dialog title={t.adjustTitle} onClose={onClose}>

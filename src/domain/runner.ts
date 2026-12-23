@@ -192,28 +192,23 @@ export interface SetPatch {
 export function editSet(session: Session, p: Position, patch: SetPatch, applyToRemaining: boolean, c: Clock): Session {
   const set = session.entries[p.entryIndex]?.sets[p.setIndex];
   if (!set) return session;
-  const apply = (s: SetResult): SetResult => {
+  const withWeight = (s: SetResult): SetResult => {
     const next = { ...s };
-    if (patch.reps !== undefined) next.reps = patch.reps;
-    if ('weightKg' in patch) {
-      if (patch.weightKg === undefined) delete next.weightKg;
-      else next.weightKg = patch.weightKg;
-    }
+    // Anything that is not a number clears the weight: NaN would be written to files as null.
+    if (patch.weightKg === undefined || !Number.isFinite(patch.weightKg)) delete next.weightKg;
+    else next.weightKg = patch.weightKg;
     return next;
   };
-  let result = replaceSet(session, p, apply);
+  let result = replaceSet(session, p, (s) => {
+    const next = 'weightKg' in patch ? withWeight(s) : { ...s };
+    if (patch.reps !== undefined) next.reps = patch.reps;
+    return next;
+  });
   if ('weightKg' in patch && applyToRemaining) {
     result = replaceEntry(result, p.entryIndex, (e) => ({
       ...e,
       sets: e.sets.map((s, k) =>
-        k > p.setIndex && !s.done && !s.skipped && sameGroup(s, set)
-          ? (() => {
-              const next = { ...s };
-              if (patch.weightKg === undefined) delete next.weightKg;
-              else next.weightKg = patch.weightKg;
-              return next;
-            })()
-          : s,
+        k > p.setIndex && !s.done && !s.skipped && sameGroup(s, set) ? withWeight(s) : s,
       ),
     }));
   }
@@ -317,7 +312,11 @@ export function removeSet(session: Session, p: Position, c: Clock): Session {
   const set = entry?.sets[p.setIndex];
   if (!entry || !set || set.done) return session;
   const result = replaceEntry(session, p.entryIndex, (e) => ({ ...e, sets: e.sets.filter((_, k) => k !== p.setIndex) }));
-  const fixed = withRunner(result, { setIndex: Math.max(0, Math.min(position(result).setIndex, (result.entries[p.entryIndex]?.sets.length ?? 1) - 1)) });
+  const at = position(session);
+  // Removing a set above the current one moves the current set up by one, so the position follows it.
+  const shifted = at.entryIndex === p.entryIndex && p.setIndex < at.setIndex ? at.setIndex - 1 : at.setIndex;
+  const length = result.entries[at.entryIndex]?.sets.length ?? 1;
+  const fixed = withRunner(result, { setIndex: Math.max(0, Math.min(shifted, length - 1)) });
   return touch(normalize(fixed), c);
 }
 

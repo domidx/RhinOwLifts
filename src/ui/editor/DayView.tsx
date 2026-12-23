@@ -10,7 +10,7 @@ import type { Ctx } from './common';
 
 const t = strings.editor;
 
-export function DayView({ plan, update, weekId, dayId }: Ctx & { weekId: string; dayId: string }) {
+export function DayView({ plan, update, weekId, dayId, entryHref }: Ctx & { weekId: string; dayId: string }) {
   const day = findTrainingDay(plan.weeks.find((w) => w.id === weekId), dayId);
   if (!day) return <p role="alert">{t.notFound}</p>;
   const edit = (fn: (d: TrainingDay) => TrainingDay, undo = false) =>
@@ -35,7 +35,7 @@ export function DayView({ plan, update, weekId, dayId }: Ctx & { weekId: string;
           const letter = String.fromCharCode(65 + (i % 26));
           return (
             <li key={entry.id} class="card row between">
-              <a class="grow item-link" href={editHref(plan.id, 'w', weekId, 'd', dayId, 'e', entry.id)}>
+              <a class="grow item-link" href={entryHref ? entryHref(entry.id) : editHref(plan.id, 'w', weekId, 'd', dayId, 'e', entry.id)}>
                 <strong>
                   {letter}. {exercise?.name ?? entry.exercise}
                 </strong>

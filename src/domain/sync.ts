@@ -1,8 +1,9 @@
 // Pure rules for syncing with Google Drive: file names, tombstones, reading remote files and merging.
 // Nothing here touches storage, the network or the clock.
+import { todayLocal } from './dates';
 import { assignPlanIds, newId, type IdFactory } from './ids';
 import { parseFile } from './importFile';
-import { withDefaults } from './settings';
+import { sanitizeSettings } from './backup';
 import type { Plan, Session, Settings, TrainingLog } from './types';
 
 export type EntityKind = 'plan' | 'log' | 'settings';
@@ -102,7 +103,7 @@ export function decodeRemote(text: string, expected: EntityRef): Decoded {
   }
   if (expected.kind === 'settings') {
     if (raw.type !== 'settings' || !isObject(raw.settings) || !isTime(raw.updatedAt)) return { ok: false, reason: 'invalid', detail: 'bad settings' };
-    return { ok: true, doc: { kind: 'settings', value: { ...withDefaults(raw.settings as Partial<Settings>), updatedAt: raw.updatedAt } } };
+    return { ok: true, doc: { kind: 'settings', value: { ...(sanitizeSettings(raw.settings) as Settings), updatedAt: raw.updatedAt } } };
   }
   const parsed = parseFile(text);
   if (!parsed.ok) return { ok: false, reason: 'invalid', detail: parsed.issues[0]?.message ?? 'invalid' };
@@ -196,7 +197,7 @@ export function mergePlan(local: Plan, remote: Plan, now: string, make: IdFactor
   const copy = assignPlanIds(structuredClone(loser), make, true);
   return {
     winner,
-    conflictCopy: { ...copy, name: `${loser.name} (conflict ${now.slice(0, 10)})`, updatedAt: now },
+    conflictCopy: { ...copy, name: `${loser.name} (conflict ${todayLocal(new Date(now))})`, updatedAt: now },
   };
 }
 

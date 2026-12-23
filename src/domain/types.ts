@@ -146,9 +146,19 @@ export interface Settings {
   soundInSilentMode: boolean;
   vibration: boolean;
   keepScreenAwake: boolean;
+  /** PWA-7: a notification when a rest ends while the app is in the background. */
+  restNotifications: boolean;
   theme: 'system' | 'light' | 'dark';
   weightStepKg: number;
   restTimerForWarmups: boolean;
   rpeEntry: boolean;
+  /** Show which plates to load in the workout. */
+  showPlates: boolean;
+  barKg: number;
+  /** One collar; 0 when they are not counted. */
+  collarKg: number;
+  plates: number[];
+  /** Exercise keys (see `exerciseKey`) that are not done with a barbell, so no plates are shown. */
+  noBarExercises: string[];
   updatedAt: string;
 }

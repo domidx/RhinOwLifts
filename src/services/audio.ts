@@ -125,8 +125,8 @@ export class RestPlayer {
   }
 
   /**
-   * Called a few times a second while a rest runs. Vibrates on cues, and plays cues itself when the
-   * audio context could not be scheduled (suspended by the browser).
+   * Called a few times a second while a rest runs. Vibrates on cues, and when the browser has suspended
+   * the audio context, tries to resume it and schedules the remaining cues again.
    */
   tick(): void {
     if (!this.cues.length) return;
@@ -141,9 +141,14 @@ export class RestPlayer {
     const ctx = this.ctx;
     if (o.sound && ctx && ctx.state !== 'running') {
       this.blocked = true;
-      void ctx.resume().then(() => {
-        this.blocked = ctx.state !== 'running';
-      });
+      void ctx.resume().then(
+        () => {
+          this.blocked = ctx.state !== 'running';
+          // The clock stood still while suspended, so anything scheduled earlier would be late.
+          if (!this.blocked && this.cues.length) this.start(this.cues, (Date.now() - this.startedAt) / 1000);
+        },
+        () => undefined,
+      );
     }
   }
 

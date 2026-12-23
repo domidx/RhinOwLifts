@@ -1,8 +1,11 @@
 import { strings } from '../../config/strings';
+import { PLATE_SIZES } from '../../domain/plates';
 import type { Settings as SettingsData } from '../../domain/types';
 import { settingsService } from '../../services';
 import { useSettings } from '../../services/settingsService';
 import { isIos, isStandalone, pwa } from '../../services/pwaService';
+import { useState } from 'preact/hooks';
+import { notifier } from '../../services/notify';
 import { Check, NumberField, Select } from '../fields';
 import { usePwa } from '../hooks';
 import { repoUrl } from '../../config/links';
@@ -13,10 +16,20 @@ const t = strings.settings;
 export function Settings() {
   const { canInstall } = usePwa();
   const s = useSettings(settingsService);
+  const [notifyMsg, setNotifyMsg] = useState('');
+  const toggleNotify = async (on: boolean) => {
+    setNotifyMsg('');
+    if (!on) return set({ restNotifications: false });
+    const result = await notifier.request();
+    if (result === 'granted') set({ restNotifications: true });
+    else setNotifyMsg(result === 'unsupported' ? t.notifyUnsupported : t.notifyDenied);
+  };
   const set = (patch: Partial<Omit<SettingsData, 'updatedAt'>>) => void settingsService.update(patch);
   /** Ignores an empty or invalid number while it is being typed. */
-  const num = (key: 'defaultRestSec' | 'weightStepKg', min: number) => (v: number) => {
-    if (Number.isFinite(v) && v >= min) set({ [key]: v });
+  const num =
+    (key: 'defaultRestSec' | 'weightStepKg' | 'barKg' | 'collarKg', min: number, max = Infinity) =>
+    (v: number) => {
+      if (Number.isFinite(v) && v >= min && v <= max) set({ [key]: v });
   };
   return (
     <>
@@ -42,6 +55,30 @@ export function Settings() {
         </div>
       </section>
 
+      <section class="card" aria-labelledby="set-plates">
+        <h2 id="set-plates">{t.platesTitle}</h2>
+        <Check label={t.showPlates} checked={s.showPlates} onChange={(v) => set({ showPlates: v })} />
+        {s.showPlates && (
+          <>
+            <div class="fields">
+              <NumberField label={t.barKg} value={s.barKg} onChange={num('barKg', 0, 100)} />
+              <NumberField label={t.collarKg} value={s.collarKg} hint={t.collarHint} onChange={num('collarKg', 0, 25)} />
+            </div>
+            <fieldset class="plate-sizes">
+              <legend>{t.plateSizes}</legend>
+              {PLATE_SIZES.map((size) => (
+                <Check
+                  key={size}
+                  label={String(size)}
+                  checked={s.plates.includes(size)}
+                  onChange={(on) => set({ plates: PLATE_SIZES.filter((x) => (x === size ? on : s.plates.includes(x))) })}
+                />
+              ))}
+            </fieldset>
+          </>
+        )}
+      </section>
+
       <section class="card" aria-labelledby="set-sound">
         <h2 id="set-sound">{t.soundTitle}</h2>
         <div class="fields">
@@ -63,6 +100,9 @@ export function Settings() {
           <small class="muted">{t.silentHint}</small>
           <Check label={t.vibration} checked={s.vibration} onChange={(v) => set({ vibration: v })} />
           <Check label={t.awake} checked={s.keepScreenAwake} onChange={(v) => set({ keepScreenAwake: v })} />
+          <Check label={t.notify} checked={s.restNotifications} onChange={(v) => void toggleNotify(v)} />
+          <small class="muted">{t.notifyHint}</small>
+          {notifyMsg && <p role="alert">{notifyMsg}</p>}
         </div>
       </section>
 

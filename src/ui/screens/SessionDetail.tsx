@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'preact/hooks';
 import { strings } from '../../config/strings';
-import { formatDateYear } from '../../domain/dates';
+import { formatDateYear, isDateString } from '../../domain/dates';
 import { hasKey } from '../../domain/planEdit';
 import { formatElapsed } from '../../domain/rest';
 import { personalBestSets, setId } from '../../domain/history';
@@ -10,8 +10,10 @@ import { totals } from '../../domain/summary';
 import type { Session } from '../../domain/types';
 import { logService, settingsService } from '../../services';
 import { useSettings } from '../../services/settingsService';
+import { finishAsPlanned } from '../../domain/session';
 import { ActionBar } from '../ActionBar';
-import { ConfirmDialog, Crumbs, Dialog, Tag } from '../components';
+import { ConfirmDialog, Crumbs, Dialog, Tag, NotFound } from '../components';
+import { DateInput, MarkDoneDialog } from '../MarkDone';
 import { Check, Select, TextField } from '../fields';
 import { useLoad } from '../hooks';
 import { exerciseHref, logDayHref, logHref, sessionHref } from '../route';
@@ -26,9 +28,9 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
     const found = await logService.findSession(sessionId);
     return found && { ...found, pbs: personalBestSets(await logService.list()) };
   }, [sessionId]);
-  const { data, failed } = useLoad(load);
+  const { data, failed, loaded } = useLoad(load);
   if (failed) return <p role="alert">{strings.status.storageError}</p>;
-  if (data === undefined) return null;
+  if (data === undefined) return loaded ? <NotFound message={t.notFound} /> : null;
   return <Detail key={sessionId} log={data.log} initial={data.session} pbs={data.pbs} />;
 }
 
@@ -41,6 +43,7 @@ function Detail(p: { log: import('../../domain/types').TrainingLog; initial: Ses
   const [editing, setEditing] = useState<{ entryIndex: number; setIndex: number }>();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [note, setNote] = useState<string>();
+  const [markDone, setMarkDone] = useState(false);
 
   const commit = (next: Session) => {
     setSession(next);
@@ -75,15 +78,41 @@ function Detail(p: { log: import('../../domain/types').TrainingLog; initial: Ses
           {session.status === 'superseded' && <Tag>{strings.history.replacedTag}</Tag>}
           {open && <Tag>{strings.history.inProgressTag}</Tag>}
         </div>
-        <p class="muted">{formatDateYear(session.date)}</p>
+        {session.status === 'superseded' ? (
+          <p class="muted">{formatDateYear(session.date)}</p>
+        ) : (
+          <DateInput
+            id="session-date"
+            label={strings.markDone.changeDate}
+            value={session.date}
+            onInput={(date) => {
+              if (isDateString(date) && date !== session.date) commit({ ...session, date, updatedAt: new Date().toISOString() });
+            }}
+          />
+        )}
         {session.status === 'superseded' && <p>{t.replaced}</p>}
         {session.status === 'skipped' && <p>{t.skipped}</p>}
         {open && (
           <>
             <p>{t.inProgress}</p>
-            <a class="button" href={sessionHref(session.id)}>
-              {t.resume}
-            </a>
+            <div class="row wrap">
+              <a class="button" href={sessionHref(session.id)}>
+                {t.resume}
+              </a>
+              <button type="button" class="button secondary" onClick={() => setMarkDone(true)}>
+                {strings.markDone.button}
+              </button>
+            </div>
+            {markDone && (
+              <MarkDoneDialog
+                defaultDate={session.date}
+                onCancel={() => setMarkDone(false)}
+                onConfirm={(date) => {
+                  setMarkDone(false);
+                  commit({ ...finishAsPlanned(session), date });
+                }}
+              />
+            )}
           </>
         )}
         {session.status !== 'skipped' && !open && (

@@ -1,9 +1,8 @@
 import { refreshFromPlan } from '../domain/refresh';
 import { diffDays } from '../domain/dates';
-import { newId } from '../domain/ids';
-import { createLog, currentSession, dayStatus, progress, shiftRemaining } from '../domain/schedule';
-import { skipSession, startSession } from '../domain/session';
-import type { Session, TrainingLog } from '../domain/types';
+import { copyLog, createLog, currentSession, dayStatus, plannedDaysUpTo, progress, replacedBy, shiftRemaining } from '../domain/schedule';
+import { completedSession, finishAsPlanned, skipSession, startSession } from '../domain/session';
+import type { Plan, Session, TrainingDay, TrainingLog } from '../domain/types';
 import type { StorageProvider } from '../storage/StorageProvider';
 import type { ImportMode } from './planService';
 
@@ -87,16 +86,52 @@ export function createLogService(storage: StorageProvider) {
         return { log: { ...log, sessions: [...log.sessions, session] }, result: session };
       }),
 
-    /** Throws away an in-progress session, for example one started by mistake. */
+    /**
+     * Records a day as done without running it. A planned day gets a finished session; an in-progress
+     * one is finished with its pending sets marked done as planned. `date` is the day it was done.
+     */
+    markDone: (id: string, dayId: string, date: string): Promise<Session> =>
+      change(id, (log) => {
+        const status = dayStatus(log, dayId);
+        if (status === 'planned') {
+          const session = completedSession(log, dayId, date);
+          return { log: { ...log, sessions: [...log.sessions, session] }, result: session };
+        }
+        const open = status === 'in-progress' ? currentSession(log, dayId) : undefined;
+        if (!open) throw new Error('Day cannot be marked done');
+        const session = { ...finishAsPlanned(open), date };
+        return { log: { ...log, sessions: log.sessions.map((s) => (s.id === open.id ? session : s)) }, result: session };
+      }),
+
+    /** Catching up: every planned day dated on or before `upTo` is recorded as done on its planned date. */
+    markDoneUpTo: (id: string, upTo: string): Promise<number> =>
+      change(id, (log) => {
+        const due = plannedDaysUpTo(log, upTo);
+        const created = due.map((d) => completedSession(log, d.dayId, d.date));
+        return { log: { ...log, sessions: [...log.sessions, ...created] }, result: created.length };
+      }),
+
+    /**
+     * Throws away an in-progress session, for example one started by mistake. If it was a redo, the
+     * result it replaced counts again.
+     */
     discardSession: (id: string, sessionId: string) =>
-      change(id, (log) => ({
-        log: {
-          ...log,
-          sessions: log.sessions.filter((s) => s.id !== sessionId || s.status !== 'in-progress'),
-          deletedSessions: [...(log.deletedSessions ?? []), { id: sessionId, deletedAt: new Date().toISOString() }],
-        },
-        result: undefined,
-      })),
+      change(id, (log) => {
+        const earlier = replacedBy(log, sessionId);
+        const now = new Date().toISOString();
+        // A skipped session has no entries; that tells the two apart.
+        const restored = earlier && { ...earlier, status: earlier.entries.length ? ('completed' as const) : ('skipped' as const), updatedAt: now };
+        return {
+          log: {
+            ...log,
+            sessions: log.sessions
+              .filter((s) => s.id !== sessionId || s.status !== 'in-progress')
+              .map((s) => (restored && s.id === restored.id ? restored : s)),
+            deletedSessions: [...(log.deletedSessions ?? []), { id: sessionId, deletedAt: now }],
+          },
+          result: undefined,
+        };
+      }),
 
     /** Deletes a session of any status; the log keeps a record of it so that sync cannot bring it back. */
     removeSession: (id: string, sessionId: string) =>
@@ -108,6 +143,28 @@ export function createLogService(storage: StorageProvider) {
         },
         result: undefined,
       })),
+
+    /**
+     * LOG-6: replaces one upcoming day in the log's own copy of the plan, with any exercises it uses.
+     * A day that has been started is left alone.
+     */
+    updateDay: (id: string, weekId: string, dayId: string, day: TrainingDay, exercises: Plan['exercises']) =>
+      change(id, (log) => {
+        if (dayStatus(log, dayId) !== 'planned') return { log, result: false };
+        return {
+          log: {
+            ...log,
+            plan: {
+              ...log.plan,
+              exercises: { ...log.plan.exercises, ...exercises },
+              weeks: log.plan.weeks.map((w) =>
+                w.id !== weekId ? w : { ...w, days: w.days.map((d) => (d.id === dayId ? day : d)) },
+              ),
+            },
+          },
+          result: true,
+        };
+      }),
 
     /** Stores the latest state of one session. */
     saveSession: (id: string, session: Session) =>
@@ -125,7 +182,7 @@ export function createLogService(storage: StorageProvider) {
         const previous = currentSession(log, dayId);
         if (!previous || previous.status === 'in-progress') throw new Error('Nothing to redo');
         const session = startSession(log, dayId, date);
-        const sessions = log.sessions.map((s) => (s.id === previous.id ? { ...s, status: 'superseded' as const } : s));
+        const sessions = log.sessions.map((s) => (s.id === previous.id ? { ...s, status: 'superseded' as const, updatedAt: session.updatedAt } : s));
         return { log: { ...log, sessions: [...sessions, session] }, result: session };
       }),
 
@@ -153,7 +210,7 @@ export function createLogService(storage: StorageProvider) {
     },
 
     async importLog(log: TrainingLog, mode: ImportMode): Promise<TrainingLog> {
-      const saved = mode === 'copy' ? { ...log, id: newId(), updatedAt: new Date().toISOString() } : log;
+      const saved = mode === 'copy' ? copyLog(log) : log;
       await storage.saveLog(saved);
       return saved;
     },

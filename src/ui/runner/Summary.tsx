@@ -8,6 +8,7 @@ import { logService } from '../../services';
 import { TextField } from '../fields';
 import { useLoad } from '../hooks';
 import { logDayHref, sessionHref } from '../route';
+import { NotFound } from '../components';
 
 const t = strings.summary;
 
@@ -16,12 +17,12 @@ export function Summary({ sessionId }: { sessionId: string }) {
     const found = await logService.findSession(sessionId);
     return found && { ...found, logs: await logService.list() };
   }, [sessionId]);
-  const { data, failed } = useLoad(load);
+  const { data, failed, loaded } = useLoad(load);
   const [note, setNote] = useState<string>();
   const [rpe, setRpe] = useState<number>();
   const [error, setError] = useState(false);
   if (failed) return <p role="alert">{strings.status.storageError}</p>;
-  if (data === undefined) return null;
+  if (data === undefined) return loaded ? <NotFound message={strings.session.notFound} /> : null;
   const { log, session, logs } = data;
   const open = session.status === 'in-progress';
   // The duration of a session still open runs to now.

@@ -21,7 +21,7 @@ These override `specification.md` where they differ.
 | Starting on another date (LOG-4) | Offered for any date other than the planned one, earlier or later. Shift moves every day without a session; the day being started keeps its planned date. |
 | Today rest day | Shown when the next unfinished day is in the future and the log has already begun; before its start date the log shows "Upcoming". |
 | Log import | Training logs import like plans: Replace or Import as copy (new log id). |
-| LOG-6, LOG-7 | Editing upcoming days inside a log and refreshing from the plan are not built yet (Should/Could). |
+| LOG-6, LOG-7 | Superseded: refresh from plan and editing a day in a log are built (see below). |
 | Version number | `package.json` version is raised with each milestone (0.1.4 for milestone 4, 0.1.5 for 5, and so on) and shown in Settings. |
 | Dark theme | Burgundy-tinted dark palette (not pink). Theme setting: follow device, light or dark, via `data-theme`. |
 | Rest used per set | Resolved at session start (set group, then exercise default, then plan default) and stored as `planned.restSec`; the settings value is the last fallback and is applied when a set is completed. |
@@ -44,7 +44,7 @@ These override `specification.md` where they differ.
 | Editing a past session | Reps, weight, done or not done, RPE per set and the session note. Skipping and redoing live on the day page. In-progress sessions are edited in the runner. |
 | Deleting a session | Allowed for any session, with confirmation; the log records it in `deletedSessions`. |
 | Current maxes (HIS-6) | Panel on the log overview: heaviest made attempt per lift in the log's test weeks. |
-| Calendar view (HIS-7) | Not built (Could). |
+| Calendar view (HIS-7) | Superseded: built in 1.1 (see below). |
 | Starting early (after milestone 5) | The "Start on a different date?" dialog has Cancel, Keep dates and Shift. Cancel starts nothing. |
 | Drive files (milestone 6) | In the hidden app folder: `plan-<id>.json`, `log-<id>.json` and `settings.json` (a wrapper with `updatedAt`). A deletion is a small tombstone file under the same name, purged after 30 days. |
 | Sync triggers | App start (silent token), 5 s after a local change, when the app becomes visible, when the connection returns, "Sync now", and after the editor closes. A running workout is uploaded at most every 30 s. |
@@ -62,15 +62,32 @@ These override `specification.md` where they differ.
 | Backup (IMP-5, IMP-8) | `Settings → Import and export → Export backup` writes `RhinOwLifts backup <date>.backup.json` (plans, logs, settings). Restoring offers Merge (sync rules; a differing plan keeps the later version and a conflict copy) or Replace everything (plans and logs not in the backup are deleted through the normal delete calls, so a signed-in device also deletes them in Drive). Each item in a backup is validated like a single file and errors name `plans[i]` or `logs[i]`. |
 | Backup settings | Unknown or invalid values fall back to the defaults. |
 | Refresh from plan (LOG-7) | Log page → "Refresh from plan": every day without a session is replaced by the plan's current day with the same id, and the library entries it uses are updated. Added or removed days are not handled. |
-| Editing a day inside a log (LOG-6) | Not built (Should). Use Refresh from plan, or edit the plan and refresh. |
-| Rest-end notifications (PWA-7) | Not built (see above). |
+| Editing a day inside a log (LOG-6) | Superseded: built in 1.1 (see below). |
+| Rest-end notifications (PWA-7) | Superseded: built in 1.1 (see below). |
 | Shortcut | The installed app has a "Today's workout" shortcut (long-press the icon on Android). |
 | Accessibility checks | Automated: axe (WCAG 2.2 A and AA, including contrast) runs in the end-to-end tests on every main screen in light and dark. Manual checks (screen reader, iOS) are listed in the README. |
 | Reduced motion | `prefers-reduced-motion` switches animations and transitions off. |
-| Performance budget | `npm run check:size` fails CI if the start-up JavaScript exceeds 300 KB gzipped (currently about 67 KB). A unit test builds a 52-week, 10-exercise plan and five years of sessions and checks that validation and summaries stay under two seconds. |
+| Performance budget | `npm run check:size` fails CI if the start-up JavaScript exceeds 300 KB gzipped (currently about 80 KB). A unit test builds a 52-week, 10-exercise plan and five years of sessions and checks that validation and summaries stay under two seconds. |
 | Version | 0.1.7. |
 | Action rows (after milestone 7) | On Plans, a plan, a log and a session, actions sit on one row: as many buttons as fit, in order, then a "⋯" button whose menu holds the rest (keyboard: arrows, Escape). The first action is the main one, the destructive one is last. Fit is measured, so it adapts to width and text size. |
 | GitHub link | Settings → About links to the project. On a GitHub Pages address `https://<user>.github.io/<project>/` the link is derived (`https://github.com/<user>/<project>`); on any other address (custom domain, local) it uses the fallback in `src/config/links.ts`. |
 | Beeps (version 1) | A beep 10 s before each end point was added: 30, 20, 10, then every second for the last 5, then the end tone. Spec section 7 and acceptance scenario 9 updated. |
 | Dark theme (version 1) | Filled buttons use a deeper burgundy (`#78142e`). Outlined buttons keep a burgundy border and use the normal text colour, so they no longer look pink. |
 | Version | 1.0.0. First release; the phase-one scope is complete apart from the gaps listed in the README. |
+| Mark as done (1.1) | A planned day can be recorded as completed without running it. Sets are done as planned (range reps → top, weight range → bottom, optional sets left undone unless the whole day is optional). Dated by the chosen date, defaulting to the planned date if past, else today; no start time; other days do not shift. A log action records every due day on its planned date. The date of any non-superseded session is editable in Session detail. |
+| Exercise progression (1.1) | Per exercise, one row per training day that contains it, from the plan (prescribed only) or the log's own plan copy (done sets for completed days, prescription otherwise). Exercises are grouped by library id within one plan or log. |
+| LOG-6 (1.1) | A planned day of an active log is edited with the plan's day editor on the log's plan copy, autosaving when valid. New exercises are added to the log's library; the exercise library screen is not offered. A started day is locked. |
+| HIS-7 (1.1) | Month calendar across all logs, Monday first. Replaced sessions are hidden; planned days show for active logs only. |
+| PWA-7 (1.1) | Setting `restNotifications` (default off); permission requested from the toggle. When the page becomes hidden during a rest, a timer is set for the minimum rest end and cancelled when the page is visible again. It is shown through the service worker registration, with `Notification` as fallback. No push server, so delivery depends on the browser keeping the page alive. |
+| Version | 1.1.0. |
+| Emptied weight (1.1.1) | While the field is being retyped it stays empty. Left empty, the set shows the planned (or last used) weight again, which is what gets recorded. A weight that is not a number is never stored; one stored by an earlier version is dropped when read. |
+| Copy of a log (1.1.1) | "Import as copy" gives the log and each of its sessions new ids, because screens find a session by its id. |
+| Sync and local saves (1.1.1) | Sync never overwrites or deletes something saved after it looked at it; it looks again and merges. The first sign-in answer is remembered only once that sync succeeds. |
+| Version | 1.1.1. |
+| Exercises on Today (1.2) | The next workout's card lists its exercises with sets, reps and weight, on training days only (not on the rest-day card). |
+| Plate guide (1.2) | The runner shows the plates for one end of the bar for the current set, what to change from the last done set, and the same beside the set dialog. Fewest plates, heaviest first, never over the set weight; a shortfall is stated. Settings: show on/off, bar (default 20 kg), each collar (default 0), available plates (25 to 0.5 kg including 1.25). Pairs are unlimited. "Not a barbell exercise" hides it for that exercise name. These settings sync and are in backups. |
+| Discarding a redo (1.2) | The result the redo replaced counts again (completed, or skipped when it has no entries). |
+| Undo (1.2) | Skipping an exercise or a set and removing a set can be undone for 8 seconds. Undo disappears once anything else is changed, because it restores the whole earlier state. |
+| Backup reminder (1.2) | On Today, when not signed in, a workout was finished since the last backup, and that backup (or, with none, the first workout) is over 14 days old. "Remind me later" hides it for 7 days. The dates are kept per device and do not sync. Closing the share sheet does not count as a backup. |
+| Weekly load (1.2) | Per plan week of a log or plan: volume and average weight per repetition, planned and done, for all exercises or one. Warm-ups and optional sets are not planned work; reps ranges use the top and weight ranges the bottom; one-sided volume is doubled. A table gives sets and reps too. |
+| Version | 1.2.0. |

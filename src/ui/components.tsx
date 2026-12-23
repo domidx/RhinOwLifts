@@ -145,6 +145,18 @@ export function ConfirmDialog(p: {
   );
 }
 
+/** For a link to something that has been deleted, here or on another device. */
+export function NotFound({ message }: { message: string }) {
+  return (
+    <section class="card">
+      <p role="alert">{message}</p>
+      <a class="button" href="#/today">
+        {strings.session.toToday}
+      </a>
+    </section>
+  );
+}
+
 export function Crumbs(p: { items: { label: string; href?: string }[] }) {
   return (
     <nav class="crumbs" aria-label="Breadcrumb">

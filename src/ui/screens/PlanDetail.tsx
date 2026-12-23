@@ -5,10 +5,10 @@ import { hasKey, trainingDayCount } from '../../domain/planEdit';
 import type { Plan } from '../../domain/types';
 import { planService } from '../../services';
 import { ActionBar } from '../ActionBar';
-import { Crumbs, Tag } from '../components';
+import { Crumbs, Tag, NotFound } from '../components';
 import { exportActions, planExport } from '../exportActions';
 import { useLoad } from '../hooks';
-import { editHref, scheduleHref } from '../route';
+import { editHref, scheduleHref, planLoadHref, planProgressionHref } from '../route';
 
 const t = strings.plansUi;
 
@@ -58,10 +58,10 @@ function WeekRow({ plan, week }: { plan: Plan; week: Plan['weeks'][number] }) {
 
 export function PlanDetail({ planId }: { planId: string }) {
   const load = useCallback(() => planService.get(planId), [planId]);
-  const { data: plan, failed } = useLoad(load);
+  const { data: plan, failed, loaded } = useLoad(load);
   const [error, setError] = useState('');
   if (failed) return <p role="alert">{strings.status.storageError}</p>;
-  if (!plan) return null;
+  if (!plan) return loaded ? <NotFound message={t.notFound} /> : null;
   return (
     <>
       <Crumbs items={[{ label: strings.tabs.plans, href: '#/plans' }, { label: plan.name }]} />
@@ -70,6 +70,8 @@ export function PlanDetail({ planId }: { planId: string }) {
       <ActionBar
         actions={[
           { key: 'schedule', label: t.schedule, href: scheduleHref(plan.id), tone: 'primary' },
+          { key: 'progression', label: strings.progression.button, href: planProgressionHref(plan.id) },
+          { key: 'load', label: strings.load.title, href: planLoadHref(plan.id) },
           { key: 'edit', label: strings.common.edit, href: editHref(plan.id) },
           ...exportActions(planExport(plan.id), setError),
         ]}

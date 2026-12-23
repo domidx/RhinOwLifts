@@ -6,7 +6,7 @@ import { progress } from '../domain/schedule';
 import { planWarnings } from '../domain/validate';
 import type { Plan, TrainingLog } from '../domain/types';
 import type { Backup } from '../domain/backup';
-import { backupService, logService, planService, storage } from '../services';
+import { backupService, logService, planService, settingsService, storage } from '../services';
 import type { ImportMode } from '../services/planService';
 
 const t = strings.importUi;
@@ -66,6 +66,7 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
     try {
       if (checked.type === 'backup') {
         const done = await backupService.restore(checked.backup, backupMode);
+        await settingsService.reload();
         setChecked(undefined);
         setMessage(t.backupDone(done.plans, done.logs));
         onDone();

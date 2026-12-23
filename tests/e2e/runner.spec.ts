@@ -160,3 +160,33 @@ test('uses the theme setting', async ({ page }) => {
   await page.getByLabel('Theme').selectOption('system');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 });
+
+test('notifies when the rest ends while the app is in the background (PWA-7)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __notes: string[] };
+    w.__notes = [];
+    window.__rhinowliftsNotify = (title) => w.__notes.push(title);
+  });
+  await startDay1(page, 'Notify log');
+  await page.goto('./#/settings');
+  await page.getByLabel('Notify me when a rest ends in the background').check();
+  await expect(page.getByLabel('Notify me when a rest ends in the background')).toBeChecked();
+  await page.waitForTimeout(300);
+  await page.goBack();
+  await expect(primary(page)).toHaveText('Start rest');
+  await primary(page).click();
+  await page.clock.install();
+  const hide = (state: 'hidden' | 'visible') =>
+    page.evaluate((s) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  const notes = () => page.evaluate(() => (window as unknown as { __notes: string[] }).__notes);
+  await hide('hidden');
+  await page.clock.fastForward(60_000);
+  expect(await notes()).toEqual([]);
+  await page.clock.fastForward(40_000);
+  await expect.poll(notes).toEqual(['Rest is over']);
+  // Coming back cancels anything still pending.
+  await hide('visible');
+});

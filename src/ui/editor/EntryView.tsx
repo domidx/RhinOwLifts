@@ -9,7 +9,7 @@ import { SetGroupEditor } from './SetGroupEditor';
 
 const t = strings.editor;
 
-export function EntryView({ plan, update, weekId, dayId, entryId }: Ctx & { weekId: string; dayId: string; entryId: string }) {
+export function EntryView({ plan, update, weekId, dayId, entryId, libraryHref }: Ctx & { weekId: string; dayId: string; entryId: string }) {
   const entry = findTrainingDay(plan.weeks.find((w) => w.id === weekId), dayId)?.exercises.find((e) => e.id === entryId);
   if (!entry) return <p role="alert">{t.notFound}</p>;
   const exercise = hasKey(plan.exercises, entry.exercise) ? plan.exercises[entry.exercise] : undefined;
@@ -33,9 +33,11 @@ export function EntryView({ plan, update, weekId, dayId, entryId }: Ctx & { week
           }}
         />
         <TextField label={t.note} value={entry.note ?? ''} onInput={(note) => edit(({ note: _n, ...e }) => (note ? { ...e, note } : e))} />
-        <a class="button secondary" href={editHref(plan.id, 'library')}>
-          {t.exerciseLibrary}
-        </a>
+        {libraryHref !== null && (
+          <a class="button secondary" href={libraryHref ?? editHref(plan.id, 'library')}>
+            {t.exerciseLibrary}
+          </a>
+        )}
       </div>
       <h2>{t.setGroups}</h2>
       {entry.sets.map((group, i) => (

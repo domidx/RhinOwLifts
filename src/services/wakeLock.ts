@@ -10,7 +10,10 @@ export function keepAwake(): () => void {
     try {
       const wl = (navigator as unknown as { wakeLock?: { request(t: 'screen'): Promise<Sentinel> } }).wakeLock;
       if (!wl || stopped || document.visibilityState !== 'visible') return;
-      sentinel = await wl.request('screen');
+      const got = await wl.request('screen');
+      // The workout may have been left while the request was waiting.
+      if (stopped) await got.release();
+      else sentinel = got;
     } catch {
       /* not allowed, for example on low battery: the workout still works */
     }

@@ -36,9 +36,17 @@ export function usePwa() {
 export function useLoad<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T>();
   const [failed, setFailed] = useState(false);
+  /** True once a load has finished, which tells "still loading" from "does not exist". */
+  const [loaded, setLoaded] = useState(false);
   const reload = useCallback(() => {
-    load().then(setData, () => setFailed(true));
+    load().then(
+      (value) => {
+        setData(() => value);
+        setLoaded(true);
+      },
+      () => setFailed(true),
+    );
   }, [load]);
   useEffect(reload, [reload]);
-  return { data, failed, reload };
+  return { data, failed, loaded, reload };
 }

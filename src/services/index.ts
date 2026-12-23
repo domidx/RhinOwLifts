@@ -14,7 +14,7 @@ import { parseRoute } from '../ui/route';
 import { GoogleAuth } from '../sync/auth';
 import { createSyncService } from '../sync/syncService';
 
-export const auth = new GoogleAuth(GOOGLE_CLIENT_ID);
+const auth = new GoogleAuth(GOOGLE_CLIENT_ID);
 export const syncService = createSyncService({
   local: storage,
   auth,

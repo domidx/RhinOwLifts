@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb';
+import { repairLog } from '../domain/repair';
 import { withDefaults } from '../domain/settings';
 import { metaKey, SETTINGS_ID, type EntityRef } from '../domain/sync';
 import type { Plan, Settings, TrainingLog } from '../domain/types';
@@ -116,10 +117,11 @@ export class LocalProvider implements SyncStore {
   // --- Logs ---
 
   async listLogs() {
-    return (await this.open()).getAll('logs');
+    return (await (await this.open()).getAll('logs')).map(repairLog);
   }
   async getLog(id: string) {
-    return (await this.open()).get('logs', id);
+    const log = await (await this.open()).get('logs', id);
+    return log && repairLog(log);
   }
   saveLog(log: TrainingLog) {
     return this.write(async (tx) => {
@@ -132,7 +134,7 @@ export class LocalProvider implements SyncStore {
       const log = await tx.objectStore('logs').get(id);
       if (!log) throw new Error('Log not found');
       // `fn` is synchronous: awaiting anything else here would close the transaction.
-      await tx.objectStore('logs').put(fn(log));
+      await tx.objectStore('logs').put(fn(repairLog(log)));
       await this.touch(tx, logRef(id));
     });
   }

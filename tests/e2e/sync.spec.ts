@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { writeFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import sample from '../../src/domain/schemas/sample-plan.json' with { type: 'json' };
@@ -99,6 +100,12 @@ test('signs in, uploads, shows a second device the same plan and signs out', asy
   await signIn(pa);
   await expect(pa.getByText('Signed in as me@example.com')).toBeVisible();
   await expect(pa.getByText(/^Last synced/)).toBeVisible();
+  // The status pill sits on the burgundy header, in normal and in warning colours.
+  const header = () => new AxeBuilder({ page: pa }).include('.header').withRules(['color-contrast']).analyze();
+  expect((await header()).violations).toEqual([]);
+  await pa.locator('.sync-pill').evaluate((el) => el.classList.add('warn'));
+  expect((await header()).violations).toEqual([]);
+  await pa.locator('.header').screenshot({ path: info.outputPath('header.png') });
   expect(drive.names().some((n) => n.startsWith('plan-'))).toBe(true);
   expect(JSON.stringify([...drive.files.values()])).not.toContain('token-');
 
