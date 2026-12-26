@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { strings } from '../config/strings';
 import { diffDays, formatDate } from '../domain/dates';
 import { logService } from '../services';
+import { readPrepDraft, savePrepDraft } from '../services/prepDraft';
 import { Dialog } from './components';
 import { TextField } from './fields';
 import { sessionHref } from './route';
@@ -23,7 +24,8 @@ export function DayActions(p: {
   const start = async (shift: boolean) => {
     setAsk(undefined);
     try {
-      const session = await logService.startDay(p.logId, p.dayId, p.today, shift);
+      const session = await logService.startDay(p.logId, p.dayId, p.today, shift, readPrepDraft(p.logId, p.dayId));
+      savePrepDraft(p.logId, p.dayId, {});
       window.location.hash = sessionHref(session.id);
     } catch {
       setError(t.startFailed);
@@ -34,6 +36,7 @@ export function DayActions(p: {
     setAsk(undefined);
     try {
       await logService.skipDay(p.logId, p.dayId, p.today, note);
+      savePrepDraft(p.logId, p.dayId, {});
       setNote('');
     } catch {
       setError(strings.status.storageError);

@@ -48,7 +48,7 @@ It replaces a spreadsheet logbook (a 12-week squat and weightlifting cycle). Pla
 
 1. **Get a plan.** On Today tap **Load sample plan**, import a file, or create one under **Plans → New plan**.
 2. **Schedule it.** On the plan tap **Schedule**, name the log, choose the start date, review the dates, tap **Schedule**.
-3. **Train.** Today lists every active log with its next day and its exercises. During a workout the plates for each end of the bar are shown (set your bar and plates under **Settings**). Tap **Start**. After each set press the big button. Edit a set by tapping its row. Finish with **Finish workout**.
+3. **Train.** Today lists every active log with its next day; adjust the sets, reps and weights there before you start. During a workout the plates for each end of the bar are shown (set your bar and plates under **Settings**). Tap **Start**. After each set press the big button. Edit a set by tapping its row. Finish with **Finish workout**.
 4. **Look back.** **History** shows sessions and logs. Open an exercise to see its chart and personal best.
 5. **Missed a day?** Open the day in the log: **Skip day** or **Redo day**. Or **Shift remaining days** on the log page.
 

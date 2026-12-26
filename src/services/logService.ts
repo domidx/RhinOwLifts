@@ -1,6 +1,8 @@
 import { refreshFromPlan } from '../domain/refresh';
 import { diffDays } from '../domain/dates';
-import { copyLog, createLog, currentSession, dayStatus, plannedDaysUpTo, progress, replacedBy, shiftRemaining } from '../domain/schedule';
+import { applyPrep, prepareDay, type PrepDraft } from '../domain/prep';
+import { lastWeights } from '../domain/summary';
+import { copyLog, createLog, currentSession, dayStatus, findDay, plannedDaysUpTo, progress, replacedBy, shiftRemaining } from '../domain/schedule';
 import { completedSession, finishAsPlanned, skipSession, startSession } from '../domain/session';
 import type { Plan, Session, TrainingDay, TrainingLog } from '../domain/types';
 import type { StorageProvider } from '../storage/StorageProvider';
@@ -70,14 +72,19 @@ export function createLogService(storage: StorageProvider) {
      * Starts a day on `date`. With `shift`, the remaining days move by the number of days between the
      * planned and the actual date; the day just started keeps its planned date.
      */
-    startDay: (id: string, dayId: string, date: string, shift: boolean): Promise<Session> =>
-      change(id, (log) => {
+    async startDay(id: string, dayId: string, date: string, shift: boolean, draft?: PrepDraft): Promise<Session> {
+      // Earlier sessions, for the numbers a range starts with.
+      const logs = await storage.listLogs();
+      return change(id, (log) => {
         if (dayStatus(log, dayId) !== 'planned') throw new Error('Day already started');
-        const session = startSession(log, dayId, date);
+        const day = findDay(log, dayId)?.day;
+        if (!day) throw new Error('Unknown day');
+        const session = applyPrep(startSession(log, dayId, date), prepareDay(logs, log, day, lastWeights(logs), draft));
         const planned = log.schedule.find((i) => i.dayId === dayId)?.date ?? date;
         const withSession = { ...log, sessions: [...log.sessions, session] };
         return { log: shift ? shiftRemaining(withSession, diffDays(date, planned)) : withSession, result: session };
-      }),
+      });
+    },
 
     skipDay: (id: string, dayId: string, date: string, note?: string): Promise<Session> =>
       change(id, (log) => {

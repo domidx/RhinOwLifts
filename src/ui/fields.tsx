@@ -55,6 +55,8 @@ export function NumberInput(p: {
         setText(e.currentTarget.value);
         p.onChange(parse(e.currentTarget.value));
       }}
+      // Selected on focus, so that typing replaces the number.
+      onFocus={(e) => e.currentTarget.select()}
       onBlur={() => text.trim() === '' && setText(fmt(p.value))}
     />
   );

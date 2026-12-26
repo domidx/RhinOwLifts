@@ -451,7 +451,7 @@ Mobile-first, portrait. A bottom tab bar has four tabs: **Today**, **Plans**, **
 
 | Screen | Route | Purpose and key elements |
 | --- | --- | --- |
-| Today | `#/today` | A Resume card for an in-progress session. For every active log: its name, next unfinished training day, planned date and status (today, upcoming, overdue), the day’s exercises with sets, reps and weight, and Start and Skip day. On a rest day: “Rest day” and the next workout date. With no active log: a prompt to schedule a plan or load the sample. |
+| Today | `#/today` | A Resume card for an in-progress session. For every active log: its name, next unfinished training day, planned date and status (today, upcoming, overdue), the day’s exercises with editable sets, reps and weight (fixed values from the plan, ranges from the last session of the same day), and Start and Skip day. On a rest day: “Rest day” and the next workout date. With no active log: a prompt to schedule a plan or load the sample. |
 | Plans | `#/plans` | Plan list with create, import, schedule, duplicate, export, delete. |
 | Plan detail | `#/plans/:planId` | Weeks as rows of day cells (training and rest days), week kind tags, Schedule, Edit, Export. |
 | Scheduler | `#/plans/:planId/schedule` | Log name, start date with weekday, week-by-week review of dates and weekdays, Schedule. |

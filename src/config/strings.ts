@@ -104,6 +104,18 @@ export const strings = {
     skippedOn: (date: string) => `Skipped on ${date}`,
     started: (date: string) => `Started on ${date}`,
   },
+  prep: {
+    intro: 'Check the numbers for today. The workout starts with them; the plan stays as it is.',
+    plan: (sets: string) => `Plan: ${sets}`,
+    last: (day: string, date: string, sets: string) => `Last ${day}, ${date}: ${sets}`,
+    sets: 'Sets',
+    reps: 'Reps',
+    weight: 'kg',
+    part: (n: number) => `Part ${n}`,
+    group: (name: string, n: number) => `${name} (${n})`,
+    types: { warmup: 'Warm-up', attempt: 'Attempt', optional: 'Optional' },
+    reset: 'Reset to defaults',
+  },
   backupReminder: {
     title: 'Back up your training',
     text: 'Your data exists only on this device and has not been backed up for over two weeks. Save a copy, or sign in under Settings to sync.',

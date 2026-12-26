@@ -1320,3 +1320,35 @@ p.small {
 table.progression th[scope='row'] {
   font-weight: 700;
 }
+
+/* Editable numbers on Today */
+.prep-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.prep-row label {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  max-width: 120px;
+  min-width: 64px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.prep-row input.num {
+  width: 100%;
+  text-align: center;
+  color: var(--text);
+  font-size: 1.1rem;
+}
+
+.prep-type {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  font-weight: 700;
+}

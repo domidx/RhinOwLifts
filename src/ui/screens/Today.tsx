@@ -2,12 +2,15 @@ import { useEffect, useState } from 'preact/hooks';
 import { strings } from '../../config/strings';
 import { formatDate, todayLocal } from '../../domain/dates';
 import { findDay, nextDate, nextState, type NextState } from '../../domain/schedule';
-import type { TrainingLog } from '../../domain/types';
+import type { TrainingDay, TrainingLog } from '../../domain/types';
 import { logService, planService } from '../../services';
 import { Tag } from '../components';
 import { BackupReminder } from '../BackupReminder';
 import { DayActions } from '../DayActions';
-import { ExerciseList } from '../ExerciseList';
+import { PrepDay } from '../PrepDay';
+import { prepareDay, type PrepDraft } from '../../domain/prep';
+import { lastWeights } from '../../domain/summary';
+import { readPrepDraft, savePrepDraft } from '../../services/prepDraft';
 import { useLoad } from '../hooks';
 import { logDayHref, logHref, sessionHref } from '../route';
 
@@ -37,7 +40,38 @@ function useToday() {
   return today;
 }
 
-function LogCard({ log, state, today, reload }: { log: TrainingLog; state: NextState; today: string; reload: () => void }) {
+/** The day about to be trained, with its numbers open to change. */
+function Prepare({ logs, log, day }: { logs: TrainingLog[]; log: TrainingLog; day: TrainingDay }) {
+  const [draft, setDraft] = useState(() => readPrepDraft(log.id, day.id));
+  const update = (next: PrepDraft) => {
+    savePrepDraft(log.id, day.id, next);
+    setDraft(next);
+  };
+  const prepared = prepareDay(logs, log, day, lastWeights(logs), draft);
+  return (
+    <>
+      <p class="muted">{strings.prep.intro}</p>
+      <PrepDay
+        plan={log.plan}
+        day={day}
+        prepared={prepared}
+        onChange={(key, patch) => update({ ...draft, [key]: { ...draft[key], ...patch } })}
+        onClear={(key, field) => {
+          const { [field]: _gone, ...rest } = draft[key] ?? {};
+          const { [key]: _row, ...others } = draft;
+          update(Object.keys(rest).length ? { ...others, [key]: rest } : others);
+        }}
+      />
+      {Object.keys(draft).length > 0 && (
+        <button type="button" class="link" onClick={() => update({})}>
+          {strings.prep.reset}
+        </button>
+      )}
+    </>
+  );
+}
+
+function LogCard({ logs, log, state, today, reload }: { logs: TrainingLog[]; log: TrainingLog; state: NextState; today: string; reload: () => void }) {
   const day = state.kind === 'done' ? undefined : findDay(log, state.item.dayId);
   return (
     <section class="card" aria-label={log.name}>
@@ -80,7 +114,7 @@ function LogCard({ log, state, today, reload }: { log: TrainingLog; state: NextS
             <span class="muted">{t.plannedFor(formatDate(state.item.date))}</span>
           </p>
           {day.day.note && <p class="muted">{day.day.note}</p>}
-          <ExerciseList plan={log.plan} day={day.day} />
+          <Prepare key={day.day.id} logs={logs} log={log} day={day.day} />
           <DayActions logId={log.id} dayId={day.day.id} planned={state.item.date} today={today} onChanged={reload} />
         </>
       )}
@@ -143,7 +177,7 @@ export function Today() {
         </section>
       ))}
       {cards.map(({ log, state }) => (
-        <LogCard key={log.id} log={log} state={state} today={today} reload={reload} />
+        <LogCard key={log.id} logs={logs} log={log} state={state} today={today} reload={reload} />
       ))}
       <BackupReminder logs={logs} />
       {active.length === 0 && (

@@ -30,6 +30,15 @@ test('Today lists the exercises and the workout shows the plates, with undo for 
   const card = page.getByRole('region', { name: 'V12' });
   await expect(card.getByText('A. Snatch')).toBeVisible();
   await expect(card.getByText('5 × 5 @ 102.5 kg')).toBeVisible();
+  // The numbers can be changed before starting, and are still there after leaving the tab.
+  await card.getByLabel('Snatch: kg').fill('52.5');
+  await page.goto('./#/plans');
+  await page.goto('./#/today');
+  await expect(card.getByLabel('Snatch: kg')).toHaveValue('52.5');
+  await card.getByRole('button', { name: 'Reset to defaults' }).click();
+  await expect(card.getByLabel('Snatch: kg')).toHaveValue('50');
+  await card.getByLabel('Back squat: kg').fill('105');
+  await card.getByLabel('Back squat: Sets').fill('4');
   await shot(page, 'today');
   await accessible(page);
 
@@ -37,25 +46,25 @@ test('Today lists the exercises and the workout shows the plates, with undo for 
   const plates = page.getByRole('group', { name: 'Plates' });
   await expect(plates).toContainText('Per side: 15');
   await page.getByRole('button', { name: /^B\. Back squat/ }).click();
-  await expect(plates).toContainText('Per side: 25 + 15 + 1.25');
+  await expect(plates).toContainText('Per side: 25 + 15 + 2.5');
   await shot(page, 'runner', false);
   await accessible(page);
 
   // Changing the weight says what to change on the bar, beside the controls.
   await page.getByRole('button', { name: 'Start rest' }).click();
   await page.getByRole('button', { name: 'Weight (kg) +' }).click();
-  await expect(page.locator('.plates-line')).toContainText('(take off 1.25, add 2.5)');
+  await expect(page.locator('.plates-line')).toContainText('(add 1.25)');
 
   await page.getByRole('button', { name: 'Skip exercise' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Exercise skipped' })).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('button', { name: 'Skip exercise' })).toBeVisible();
 
-  await page.getByRole('button', { name: /^Edit set 5/ }).click();
+  await page.getByRole('button', { name: /^Edit set 4/ }).click();
   await page.getByRole('button', { name: 'Remove set' }).click();
-  await expect(page.getByRole('button', { name: /^Edit set 5/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Edit set 4/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('button', { name: /^Edit set 5/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /^Edit set 4/ })).toHaveCount(1);
 
   // An exercise without a barbell can hide them, and the choice is remembered.
   await page.getByRole('button', { name: 'Not a barbell exercise' }).click();
