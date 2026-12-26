@@ -2,10 +2,10 @@ import { useCallback, useState } from 'preact/hooks';
 import { strings } from '../../config/strings';
 import { loadExercises, logLoad, planLoad, type Load, type WeekLoad } from '../../domain/load';
 import { logService, planService } from '../../services';
-import { Crumbs, NotFound } from '../components';
+import { NotFound } from '../components';
+import { LogHead, PlanHead } from '../DetailHead';
 import { Select } from '../fields';
 import { useLoad } from '../hooks';
-import { logHref, planHref } from '../route';
 import { WeekChart, type ChartWeek } from '../WeekChart';
 
 const t = strings.load;
@@ -20,10 +20,10 @@ export function WeeklyLoad(props: Props) {
   const source = useCallback(async () => {
     if (props.logId !== undefined) {
       const log = await logService.get(props.logId);
-      return log && { name: log.name, back: logHref(log.id), plan: log.plan, log };
+      return log && { plan: log.plan, log };
     }
     const plan = await planService.get(props.planId);
-    return plan && { name: plan.name, back: planHref(plan.id), plan, log: undefined };
+    return plan && { plan, log: undefined };
   }, [props.logId, props.planId]);
   const { data, failed, loaded } = useLoad(source);
   const [only, setOnly] = useState('');
@@ -55,8 +55,7 @@ export function WeeklyLoad(props: Props) {
 
   return (
     <>
-      <Crumbs items={[{ label: isLog ? strings.tabs.history : strings.tabs.plans, href: isLog ? '#/history' : '#/plans' }, { label: data.name, href: data.back }, { label: t.title }]} />
-      <h2 class="page-title">{t.title}</h2>
+      {data.log ? <LogHead log={data.log} view="load" /> : <PlanHead plan={data.plan} view="load" />}
       <p class="muted">{isLog ? t.logIntro : t.planIntro}</p>
       {weeks.length === 0 ? (
         <p class="muted">{strings.warnings.noWeeks}</p>

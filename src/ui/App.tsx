@@ -32,12 +32,14 @@ const tabOf = (route: Route): Tab => {
     case 'plan':
     case 'planProgression':
     case 'planLoad':
+    case 'planManage':
     case 'schedule':
     case 'edit':
       return 'plans';
     case 'log':
     case 'logProgression':
     case 'logLoad':
+    case 'logManage':
     case 'calendar':
     case 'logDay':
     case 'logDayEdit':
@@ -59,7 +61,9 @@ function Screen({ route }: { route: Route }) {
     case 'plans':
       return <Plans />;
     case 'plan':
-      return <PlanDetail planId={route.planId} />;
+      return <PlanDetail planId={route.planId} view="weeks" />;
+    case 'planManage':
+      return <PlanDetail planId={route.planId} view="manage" />;
     case 'schedule':
       return <Scheduler planId={route.planId} />;
     case 'planProgression':
@@ -71,7 +75,9 @@ function Screen({ route }: { route: Route }) {
     case 'logLoad':
       return <WeeklyLoad logId={route.logId} />;
     case 'log':
-      return <LogDetail logId={route.logId} />;
+      return <LogDetail logId={route.logId} view="weeks" />;
+    case 'logManage':
+      return <LogDetail logId={route.logId} view="manage" />;
     case 'sessionDetail':
       return <SessionDetail sessionId={route.sessionId} />;
     case 'exercise':

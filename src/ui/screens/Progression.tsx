@@ -3,9 +3,10 @@ import { strings } from '../../config/strings';
 import { formatDate } from '../../domain/dates';
 import { logProgression, planProgression } from '../../domain/progression';
 import { logService, planService } from '../../services';
-import { Crumbs, Tag, NotFound } from '../components';
+import { Tag, NotFound } from '../components';
+import { LogHead, PlanHead } from '../DetailHead';
 import { useLoad } from '../hooks';
-import { logDayHref, logHref, planHref } from '../route';
+import { logDayHref } from '../route';
 import { actualText } from '../setText';
 
 const t = strings.progression;
@@ -16,10 +17,10 @@ export function Progression(props: Props) {
   const load = useCallback(async () => {
     if (props.logId !== undefined) {
       const log = await logService.get(props.logId);
-      return log ? { name: log.name, back: logHref(log.id), exercises: logProgression(log, actualText), logId: log.id } : undefined;
+      return log ? { log, plan: undefined, exercises: logProgression(log, actualText), logId: log.id } : undefined;
     }
     const plan = await planService.get(props.planId);
-    return plan ? { name: plan.name, back: planHref(plan.id), exercises: planProgression(plan), logId: undefined } : undefined;
+    return plan ? { log: undefined, plan, exercises: planProgression(plan), logId: undefined } : undefined;
   }, [props.logId, props.planId]);
   const { data, failed, loaded } = useLoad(load);
   const isLogRoute = props.logId !== undefined;
@@ -28,8 +29,8 @@ export function Progression(props: Props) {
   const isLog = data.logId !== undefined;
   return (
     <>
-      <Crumbs items={[{ label: isLog ? strings.tabs.history : strings.tabs.plans, href: isLog ? '#/history' : '#/plans' }, { label: data.name, href: data.back }, { label: t.title }]} />
-      <h2 class="page-title">{t.title}</h2>
+      {data.log && <LogHead log={data.log} view="progression" />}
+      {data.plan && <PlanHead plan={data.plan} view="progression" />}
       <p class="muted">{isLog ? t.logIntro : t.planIntro}</p>
       {data.exercises.length === 0 && <p class="muted">{t.none}</p>}
       <ul class="list grid">

@@ -46,8 +46,10 @@ export function SetFields(p: {
   );
 }
 
-function Stepper(p: {
+export function Stepper(p: {
   label: string;
+  /** Visible caption, when shorter than the accessible name. */
+  text?: string;
   value: number | undefined;
   step: number;
   min: number;
@@ -59,7 +61,7 @@ function Stepper(p: {
   const change = (delta: number) => p.onChange(Math.max(p.min, round((p.value ?? 0) + delta)));
   return (
     <div class="stepper" role="group" aria-label={p.label}>
-      <span class="lbl">{p.label}</span>
+      <span class="lbl">{p.text ?? p.label}</span>
       <div class="row tight">
         <button type="button" class="icon-btn" aria-label={`${p.label} −`} onClick={() => change(-p.step)}>
           −

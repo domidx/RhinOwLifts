@@ -3,24 +3,25 @@ import { strings } from '../../config/strings';
 import { formatDate, todayLocal } from '../../domain/dates';
 import { exportFileName, serialize } from '../../domain/exportFile';
 import { currentMaxes } from '../../domain/history';
-import { dayStatus, plannedDaysUpTo, progress, weekComplete } from '../../domain/schedule';
+import { dayStatus, plannedDaysUpTo, weekComplete } from '../../domain/schedule';
 import { logService } from '../../services';
-import { ActionBar } from '../ActionBar';
+import { ActionList, type ListAction } from '../ActionList';
+import { LogHead } from '../DetailHead';
 import { CatchUpDialog } from '../MarkDone';
-import { ConfirmDialog, Crumbs, Dialog, Tag, NotFound } from '../components';
+import { ConfirmDialog, Dialog, Tag, NotFound } from '../components';
 import { DayTag } from '../DayTag';
 import { exportActions } from '../exportActions';
 import { NumberInput, TextField } from '../fields';
 import { useLoad } from '../hooks';
-import { logDayHref, logLoadHref, logProgressionHref } from '../route';
+import { logDayHref } from '../route';
 
 const t = strings.log;
 
-export function LogDetail({ logId }: { logId: string }) {
+export function LogDetail({ logId, view }: { logId: string; view: 'weeks' | 'manage' }) {
   const load = useCallback(() => logService.get(logId), [logId]);
   const { data: log, failed, loaded, reload } = useLoad(load);
-  const [name, setName] = useState<string>();
-  const [dialog, setDialog] = useState<'shift' | 'delete' | 'refresh' | 'catchup'>();
+  const [name, setName] = useState('');
+  const [dialog, setDialog] = useState<'rename' | 'shift' | 'delete' | 'refresh' | 'catchup'>();
   const [days, setDays] = useState(1);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -28,7 +29,6 @@ export function LogDetail({ logId }: { logId: string }) {
   if (failed) return <p role="alert">{strings.status.storageError}</p>;
   if (log === undefined) return loaded ? <NotFound message={t.notFound} /> : null;
   const today = todayLocal();
-  const { done, total } = progress(log);
   const remaining = log.schedule.filter((i) => dayStatus(log, i.dayId) === 'planned').length;
   const guard = (action: () => Promise<unknown>) => async () => {
     try {
@@ -42,49 +42,48 @@ export function LogDetail({ logId }: { logId: string }) {
   const maxes = currentMaxes(log);
   const dateOf = new Map(log.schedule.map((i) => [i.dayId, i.date]));
 
+  const exports: ListAction[] = exportActions(async () => {
+    const stored = await logService.get(log.id);
+    return stored && { name: exportFileName(stored.name, 'log'), text: serialize(stored) };
+  }, setError).map((x) => ({ ...x, icon: x.key === 'share' ? 'share' : 'download' }));
+  const thisLog: ListAction[] = [
+    {
+      key: 'rename',
+      label: t.rename,
+      icon: 'edit',
+      onClick: () => {
+        setName(log.name);
+        setDialog('rename');
+      },
+    },
+    ...(log.status === 'active'
+      ? ([
+          { key: 'complete', label: t.markCompleted, icon: 'check', onClick: guard(() => logService.setStatus(log.id, 'completed')) },
+          { key: 'abandon', label: t.markAbandoned, icon: 'stop', onClick: guard(() => logService.setStatus(log.id, 'abandoned')) },
+        ] satisfies ListAction[])
+      : ([{ key: 'reactivate', label: t.reactivate, icon: 'refresh', onClick: guard(() => logService.setStatus(log.id, 'active')) }] satisfies ListAction[])),
+  ];
+  const schedule: ListAction[] = [
+    { key: 'shift', label: t.shiftRemaining, icon: 'arrow', disabled: remaining === 0, onClick: () => setDialog('shift') },
+    { key: 'catchup', label: strings.markDone.catchUp, icon: 'check', disabled: remaining === 0, onClick: () => setDialog('catchup') },
+    { key: 'refresh', label: t.refresh, icon: 'refresh', disabled: remaining === 0, onClick: () => setDialog('refresh') },
+  ];
+
   return (
     <>
-      <Crumbs items={[{ label: strings.tabs.history, href: '#/history' }, { label: log.name }]} />
-      <section class="card">
-        <div class="row between wrap">
-          <h2>{log.name}</h2>
-          <Tag>{strings.history.status[log.status]}</Tag>
+      <LogHead log={log} view={view} />
+      {error && <p role="alert">{error}</p>}
+      {view === 'manage' && (
+        <div class="manage">
+          <p role="status">{notice}</p>
+          <ActionList title={strings.views.thisLog} actions={thisLog} />
+          <ActionList title={strings.views.schedule} actions={schedule} />
+          <ActionList title={strings.views.file} actions={exports} />
+          <ActionList actions={[{ key: 'delete', label: strings.common.delete, icon: 'trash', tone: 'danger', onClick: () => setDialog('delete') }]} />
         </div>
-        <p>
-          {strings.history.progress(done, total)} · {log.planName}
-        </p>
-        <div class="fields">
-          <TextField label={t.name} value={name ?? log.name} onInput={setName} />
-        </div>
-        <ActionBar
-          actions={[
-            {
-              key: 'rename',
-              label: t.rename,
-              disabled: !(name ?? log.name).trim() || (name ?? log.name) === log.name,
-              onClick: guard(() => logService.rename(log.id, (name ?? log.name).trim())),
-            },
-            { key: 'progression', label: strings.progression.button, href: logProgressionHref(log.id) },
-            { key: 'load', label: strings.load.title, href: logLoadHref(log.id) },
-            { key: 'shift', label: t.shiftRemaining, disabled: remaining === 0, onClick: () => setDialog('shift') },
-            { key: 'catchup', label: strings.markDone.catchUp, disabled: remaining === 0, onClick: () => setDialog('catchup') },
-            { key: 'refresh', label: t.refresh, disabled: remaining === 0, onClick: () => setDialog('refresh') },
-            ...(log.status === 'active'
-              ? [
-                  { key: 'complete', label: t.markCompleted, onClick: guard(() => logService.setStatus(log.id, 'completed')) },
-                  { key: 'abandon', label: t.markAbandoned, onClick: guard(() => logService.setStatus(log.id, 'abandoned')) },
-                ]
-              : [{ key: 'reactivate', label: t.reactivate, onClick: guard(() => logService.setStatus(log.id, 'active')) }]),
-            ...exportActions(async () => {
-              const stored = await logService.get(log.id);
-              return stored && { name: exportFileName(stored.name, 'log'), text: serialize(stored) };
-            }, setError),
-            { key: 'delete', label: strings.common.delete, tone: 'danger', onClick: () => setDialog('delete') },
-          ]}
-        />
-        {error && <p role="alert">{error}</p>}
-        <p role="status">{notice}</p>
-      </section>
+      )}
+      {view === 'weeks' && (
+        <>
       {maxes.length > 0 && (
         <section class="card" aria-labelledby="maxes">
           <h3 id="maxes">{strings.sessionDetail.maxesTitle}</h3>
@@ -126,6 +125,29 @@ export function LogDetail({ logId }: { logId: string }) {
           </section>
         );
       })}
+        </>
+      )}
+      {dialog === 'rename' && (
+        <Dialog title={t.renameTitle} onClose={() => setDialog(undefined)}>
+          <TextField label={t.name} value={name} onInput={setName} />
+          <div class="row end">
+            <button type="button" class="button secondary" onClick={() => setDialog(undefined)}>
+              {strings.common.cancel}
+            </button>
+            <button
+              type="button"
+              class="button"
+              disabled={!name.trim() || name.trim() === log.name}
+              onClick={() => {
+                setDialog(undefined);
+                void guard(() => logService.rename(log.id, name.trim()))();
+              }}
+            >
+              {t.rename}
+            </button>
+          </div>
+        </Dialog>
+      )}
       {dialog === 'shift' && (
         <Dialog title={t.shiftTitle} onClose={() => setDialog(undefined)}>
           <div class="field">
@@ -143,7 +165,10 @@ export function LogDetail({ logId }: { logId: string }) {
               disabled={!Number.isInteger(days) || days === 0}
               onClick={() => {
                 setDialog(undefined);
-                void guard(() => logService.shift(log.id, days))();
+                void guard(async () => {
+                  await logService.shift(log.id, days);
+                  setNotice(t.shifted(remaining));
+                })();
               }}
             >
               {strings.common.apply}

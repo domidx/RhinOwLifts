@@ -144,13 +144,16 @@ test('skips a day with a note without moving other days', async ({ page }) => {
 
 test('renames, shifts, exports, imports as a copy and deletes a log', async ({ page }) => {
   await schedule(page, 'Original', today);
-  await page.getByLabel('Log name').fill('Renamed');
   await act(page, 'Rename');
+  await page.getByRole('dialog').getByLabel('Log name').fill('Renamed');
+  await page.getByRole('dialog').getByRole('button', { name: 'Rename', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Renamed' })).toBeVisible();
 
   await act(page, 'Shift remaining days');
   await page.getByRole('textbox', { name: /Move by/ }).fill('-1');
   await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'days moved' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Weeks' }).click();
   await expect(page.getByRole('link', { name: `Day 1 · ${formatDate(addDays(today, -1))}` })).toBeVisible();
 
   const [download] = await Promise.all([

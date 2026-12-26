@@ -46,6 +46,7 @@ export function PlateGuide(p: {
       <p class="plates-line">
         {t.perSide}: <strong>{list(loading.perSide)}</strong>
         {parts.length > 0 && <span class="muted"> ({parts.join(', ')})</span>}
+        {loading.shortKg > 0 && <span class="short"> {t.short(String(loading.totalKg), String(loading.shortKg))}</span>}
       </p>
     ) : null;
   return (

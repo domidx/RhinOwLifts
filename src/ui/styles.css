@@ -1321,34 +1321,174 @@ table.progression th[scope='row'] {
   font-weight: 700;
 }
 
-/* Editable numbers on Today */
+/* Editable numbers on Today: caption, then − number + as in the workout */
 .prep-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px;
-  margin-top: 6px;
+  gap: 8px 24px;
+  margin-top: 8px;
 }
 
-.prep-row label {
+.prep-row .stepper {
   display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  max-width: 120px;
-  min-width: 64px;
-  font-size: 0.85rem;
-  color: var(--muted);
+  align-items: center;
+  gap: 8px;
 }
 
-.prep-row input.num {
-  width: 100%;
-  text-align: center;
-  color: var(--text);
-  font-size: 1.1rem;
+.prep-row .stepper .lbl {
+  min-width: 3.5rem;
+  max-width: 6rem;
+  margin: 0;
 }
 
 .prep-type {
   flex-basis: 100%;
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+.plates-line .short {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.day-exercises + button.link {
+  display: block;
+  margin-bottom: 12px;
+}
+
+/* Views of a log or plan */
+.head-line {
+  margin: 0;
+}
+
+main > .head-line {
+  margin-top: 0;
+}
+
+.button.wide {
+  display: flex;
+  width: 100%;
+  max-width: 560px;
+}
+
+.view-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+
+.view-tabs a {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  max-width: 160px;
+  padding: 0 4px;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.view-tabs a[aria-current='page'] {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+
+.manage {
+  max-width: 560px;
+}
+
+.manage > p:empty {
+  margin: 0;
+}
+
+.action-group + .action-group {
+  margin-top: 16px;
+}
+
+.action-group h3 {
+  margin: 0 0 6px 4px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.action-group ul {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.action-group li + li {
+  border-top: 1px solid var(--line);
+}
+
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.action-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.action-row:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.action-row .icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.action-row.danger {
+  color: var(--danger);
+}
+
+.action-row.danger .icon {
+  stroke: var(--danger);
+}
+
+.chevron {
+  color: var(--muted);
+}
+
+/* Seven narrow columns on a phone */
+@media (max-width: 500px) {
+  .days {
+    gap: 3px;
+  }
+
+  .days .cell {
+    align-items: center;
+    padding: 4px 2px;
+    font-size: 0.75rem;
+    text-align: center;
+  }
 }

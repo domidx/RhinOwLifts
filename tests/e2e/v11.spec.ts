@@ -43,7 +43,7 @@ test('marks every due day as done from the log page', async ({ page }) => {
 test('shows the progression of each exercise for a plan and a log', async ({ page }) => {
   await logStartedAgo(page, 'Progress', 7);
   await act(page, 'Exercise progression');
-  await expect(page.getByRole('heading', { name: 'Exercise progression', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Progression', exact: true })).toHaveAttribute('aria-current', 'page');
   const first = page.locator('details').first();
   await first.locator('summary').click();
   await expect(first.getByRole('columnheader', { name: 'Done' })).toBeVisible();

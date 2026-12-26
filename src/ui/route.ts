@@ -13,6 +13,8 @@ export type Route =
   | { name: 'planProgression'; planId: string }
   | { name: 'logProgression'; logId: string }
   | { name: 'planLoad'; planId: string }
+  | { name: 'planManage'; planId: string }
+  | { name: 'logManage'; logId: string }
   | { name: 'logLoad'; logId: string }
   | { name: 'edit'; planId: string; edit: EditView }
   | { name: 'history' }
@@ -46,6 +48,7 @@ export function parseRoute(route: string): Route {
       if (s[2] === 'schedule') return { name: 'schedule', planId };
       if (s[2] === 'progression') return { name: 'planProgression', planId };
       if (s[2] === 'load') return { name: 'planLoad', planId };
+      if (s[2] === 'manage') return { name: 'planManage', planId };
       if (s[2] !== 'edit') return { name: 'plan', planId };
       const [, , , a, b, c, d, e, f] = s;
       let edit: EditView = { view: 'overview' };
@@ -63,6 +66,7 @@ export function parseRoute(route: string): Route {
       if (s[1] === 'logs' && s[2]) {
         if (s[3] === 'progression') return { name: 'logProgression', logId: s[2] };
         if (s[3] === 'load') return { name: 'logLoad', logId: s[2] };
+        if (s[3] === 'manage') return { name: 'logManage', logId: s[2] };
         if (s[3] === 'days' && s[4] && s[5] === 'edit') return { name: 'logDayEdit', logId: s[2], dayId: s[4], ...(s[6] ? { entryId: s[6] } : {}) };
         return s[3] === 'days' && s[4]
           ? { name: 'logDay', logId: s[2], dayId: s[4] }
@@ -97,6 +101,8 @@ export const planProgressionHref = (planId: string) => `#/plans/${enc(planId)}/p
 export const logProgressionHref = (logId: string) => `#/history/logs/${enc(logId)}/progression`;
 export const planLoadHref = (planId: string) => `#/plans/${enc(planId)}/load`;
 export const logLoadHref = (logId: string) => `#/history/logs/${enc(logId)}/load`;
+export const planManageHref = (planId: string) => `#/plans/${enc(planId)}/manage`;
+export const logManageHref = (logId: string) => `#/history/logs/${enc(logId)}/manage`;
 export const logDayEditHref = (logId: string, dayId: string, entryId?: string) =>
   `#/history/logs/${enc(logId)}/days/${enc(dayId)}/edit${entryId ? `/${enc(entryId)}` : ''}`;
 export const calendarHref = '#/history/calendar';

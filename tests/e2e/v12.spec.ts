@@ -31,14 +31,21 @@ test('Today lists the exercises and the workout shows the plates, with undo for 
   await expect(card.getByText('A. Snatch')).toBeVisible();
   await expect(card.getByText('5 × 5 @ 102.5 kg')).toBeVisible();
   // The numbers can be changed before starting, and are still there after leaving the tab.
-  await card.getByLabel('Snatch: kg').fill('52.5');
+  await card.getByRole('textbox', { name: 'Snatch: kg' }).fill('52.5');
   await page.goto('./#/plans');
   await page.goto('./#/today');
-  await expect(card.getByLabel('Snatch: kg')).toHaveValue('52.5');
+  await expect(card.getByRole('textbox', { name: 'Snatch: kg' })).toHaveValue('52.5');
   await card.getByRole('button', { name: 'Reset to defaults' }).click();
-  await expect(card.getByLabel('Snatch: kg')).toHaveValue('50');
-  await card.getByLabel('Back squat: kg').fill('105');
-  await card.getByLabel('Back squat: Sets').fill('4');
+  await expect(card.getByRole('textbox', { name: 'Snatch: kg' })).toHaveValue('50');
+  await card.getByRole('textbox', { name: 'Back squat: kg' }).fill('105');
+  await card.getByRole('textbox', { name: 'Back squat: Sets' }).fill('4');
+  // − and + as in the workout, with the plates for the weight shown before starting.
+  const squat = card.getByRole('group', { name: 'Back squat', exact: true });
+  await expect(card.getByText('Per side: 25 + 15 + 2.5')).toBeVisible();
+  await squat.getByRole('button', { name: 'Back squat: kg +' }).click();
+  await expect(card.getByRole('textbox', { name: 'Back squat: kg' })).toHaveValue('107.5');
+  await squat.getByRole('button', { name: 'Back squat: kg −' }).click();
+  await expect(card.getByRole('textbox', { name: 'Back squat: kg' })).toHaveValue('105');
   await shot(page, 'today');
   await accessible(page);
 
@@ -123,7 +130,7 @@ test('weekly load compares planned with done', async ({ page }) => {
   await page.goto('./#/plans');
   await page.getByRole('link', { name: 'Sample 3-day strength plan' }).click();
   await act(page, 'Weekly load');
-  await expect(page.getByRole('heading', { name: 'Weekly load' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Volume' })).toBeVisible();
 });
 
 test('a backup is suggested after two weeks without one, and not again once made', async ({ page }) => {
@@ -149,4 +156,34 @@ test('a backup is suggested after two weeks without one, and not again once made
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
   await expect(reminder).toHaveCount(0);
+});
+
+test('a log and a plan have their views as tabs, and every action on the Manage tab', async ({ page }) => {
+  await schedule(page);
+  await page.goto('./#/history');
+  await page.getByRole('link', { name: /V12/ }).first().click();
+  const views = page.getByRole('navigation', { name: 'Views' });
+  await expect(views.getByRole('link', { name: 'Weeks' })).toHaveAttribute('aria-current', 'page');
+  await shot(page, 'log-weeks', false);
+  await views.getByRole('link', { name: 'Manage' }).click();
+  for (const name of ['Rename', 'Mark completed', 'Mark abandoned', 'Shift remaining days', 'Refresh from plan', 'Export', 'Delete'])
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  await shot(page, 'log-manage');
+  await accessible(page);
+  // Back leaves the log instead of stepping through its tabs.
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/history$/);
+
+  await page.goto('./#/plans');
+  await page.getByRole('link', { name: 'Sample 3-day strength plan' }).click();
+  await expect(page.getByRole('region', { name: 'Week 1' })).toBeVisible();
+  await shot(page, 'plan-weeks', false);
+  await accessible(page);
+  await views.getByRole('link', { name: 'Manage' }).click();
+  await expect(page.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
+  await shot(page, 'plan-manage', false);
+  await views.getByRole('link', { name: 'Progression' }).click();
+  await expect(page.getByRole('link', { name: 'Schedule', exact: true })).toBeVisible();
+  await expect(page.getByText('Snatch')).toBeVisible();
+  await shot(page, 'plan-progression', false);
 });

@@ -1,10 +1,14 @@
+import { Fragment } from 'preact';
 import { strings } from '../config/strings';
 import { formatDate } from '../domain/dates';
 import { formatSets } from '../domain/format';
 import { hasKey } from '../domain/planEdit';
 import type { PrepEntry, PrepRow, PrepValues } from '../domain/prep';
 import type { Exercise, Plan, TrainingDay } from '../domain/types';
-import { NumberInput } from './fields';
+import { settingsService } from '../services';
+import { useSettings } from '../services/settingsService';
+import { PlateGuide } from './runner/PlateGuide';
+import { Stepper } from './runner/SetFields';
 
 const t = strings.prep;
 
@@ -21,46 +25,37 @@ function summary(sets: NonNullable<PrepEntry['last']>['sets']): string {
   return out.map((r) => `${r.n} × ${r.text}`).join(', ');
 }
 
-function Row(p: { row: PrepRow; label: string; parts?: string[]; onChange: (patch: Partial<PrepValues>) => void; onClear: (field: keyof PrepValues) => void }) {
+function Row(p: {
+  row: PrepRow;
+  label: string;
+  parts?: string[];
+  stepKg: number;
+  onChange: (patch: Partial<PrepValues>) => void;
+  onClear: (field: keyof PrepValues) => void;
+}) {
   const { group, values } = p.row;
-  const number = (field: 'sets' | 'weightKg', v: number) => {
-    if (Number.isNaN(v)) p.onClear(field);
-    else if (field === 'weightKg' && v >= 0 && v <= 1000) p.onChange({ weightKg: v });
-    else if (field === 'sets' && Number.isInteger(v) && v >= 1 && v <= 30) p.onChange({ sets: v });
+  const number = (field: 'sets' | 'weightKg', v: number | undefined) => {
+    if (v === undefined) p.onClear(field);
+    else if (field === 'weightKg' && v <= 1000) p.onChange({ weightKg: v });
+    else if (field === 'sets' && v <= 30) p.onChange({ sets: v });
   };
-  const rep = (v: number, i?: number) => {
-    if (Number.isNaN(v)) return p.onClear('reps');
-    if (!Number.isInteger(v) || v < 0 || v > 1000) return;
+  const rep = (v: number | undefined, i?: number) => {
+    if (v === undefined) return p.onClear('reps');
+    if (v > 1000) return;
     p.onChange({ reps: i === undefined || !Array.isArray(values.reps) ? v : values.reps.map((x, k) => (k === i ? v : x)) });
   };
+  const stepper = (text: string, value: number | undefined, step: number, min: number, integer: boolean, onChange: (v: number | undefined) => void) => (
+    <Stepper key={text} label={`${p.label}: ${text}`} text={text} value={value} step={step} min={min} integer={integer} optional onChange={onChange} />
+  );
   const type = group.type && group.type !== 'work' ? t.types[group.type] : group.optional ? t.types.optional : undefined;
   return (
     <div class="prep-row" role="group" aria-label={p.label}>
       {type && <span class="prep-type">{type}</span>}
-      <label>
-        <span>{t.sets}</span>
-        <NumberInput label={`${p.label}: ${t.sets}`} value={values.sets} integer onChange={(v) => number('sets', v)} />
-      </label>
-      {Array.isArray(values.reps) ? (
-        values.reps.map((n, i) => {
-          const part = p.parts?.[i] ?? t.part(i + 1);
-          return (
-            <label key={i}>
-              <span>{part}</span>
-              <NumberInput label={`${p.label}: ${part}`} value={n} integer onChange={(v) => rep(v, i)} />
-            </label>
-          );
-        })
-      ) : (
-        <label>
-          <span>{t.reps}</span>
-          <NumberInput label={`${p.label}: ${t.reps}`} value={values.reps} integer onChange={(v) => rep(v)} />
-        </label>
-      )}
-      <label>
-        <span>{t.weight}</span>
-        <NumberInput label={`${p.label}: ${t.weight}`} value={values.weightKg} onChange={(v) => number('weightKg', v)} />
-      </label>
+      {stepper(t.sets, values.sets, 1, 1, true, (v) => number('sets', v))}
+      {Array.isArray(values.reps)
+        ? values.reps.map((n, i) => stepper(p.parts?.[i] ?? t.part(i + 1), n, 1, 0, true, (v) => rep(v, i)))
+        : stepper(t.reps, values.reps, 1, 0, true, (v) => rep(v))}
+      {stepper(t.weight, values.weightKg, p.stepKg, 0, false, (v) => number('weightKg', v))}
     </div>
   );
 }
@@ -73,6 +68,7 @@ export function PrepDay(p: {
   onChange: (key: string, patch: Partial<PrepValues>) => void;
   onClear: (key: string, field: keyof PrepValues) => void;
 }) {
+  const settings = useSettings(settingsService);
   return (
     <ol class="day-exercises">
       {p.day.exercises.map((entry, i) => {
@@ -90,14 +86,23 @@ export function PrepDay(p: {
               <span class="muted sets-text">{t.last(prep.last.dayLabel, formatDate(prep.last.date), summary(prep.last.sets))}</span>
             )}
             {prep.rows.map((row, g) => (
-              <Row
-                key={row.key}
-                row={row}
-                label={prep.rows.length > 1 ? t.group(prep.name, g + 1) : prep.name}
-                parts={ex?.parts}
-                onChange={(patch) => p.onChange(row.key, patch)}
-                onClear={(field) => p.onClear(row.key, field)}
-              />
+              <Fragment key={row.key}>
+                <Row
+                  row={row}
+                  label={prep.rows.length > 1 ? t.group(prep.name, g + 1) : prep.name}
+                  parts={ex?.parts}
+                  stepKg={settings.weightStepKg}
+                  onChange={(patch) => p.onChange(row.key, patch)}
+                  onClear={(field) => p.onClear(row.key, field)}
+                />
+                <PlateGuide
+                  brief
+                  name={prep.name}
+                  weightKg={row.values.weightKg}
+                  previousKg={prep.rows[g - 1]?.values.weightKg}
+                  settings={settings}
+                />
+              </Fragment>
             ))}
           </li>
         );

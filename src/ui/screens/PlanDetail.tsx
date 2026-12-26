@@ -4,11 +4,12 @@ import { formatSets } from '../../domain/format';
 import { hasKey, trainingDayCount } from '../../domain/planEdit';
 import type { Plan } from '../../domain/types';
 import { planService } from '../../services';
-import { ActionBar } from '../ActionBar';
-import { Crumbs, Tag, NotFound } from '../components';
+import { ActionList } from '../ActionList';
+import { PlanHead } from '../DetailHead';
+import { Tag, NotFound } from '../components';
 import { exportActions, planExport } from '../exportActions';
 import { useLoad } from '../hooks';
-import { editHref, scheduleHref, planLoadHref, planProgressionHref } from '../route';
+import { editHref } from '../route';
 
 const t = strings.plansUi;
 
@@ -56,7 +57,7 @@ function WeekRow({ plan, week }: { plan: Plan; week: Plan['weeks'][number] }) {
   );
 }
 
-export function PlanDetail({ planId }: { planId: string }) {
+export function PlanDetail({ planId, view }: { planId: string; view: 'weeks' | 'manage' }) {
   const load = useCallback(() => planService.get(planId), [planId]);
   const { data: plan, failed, loaded } = useLoad(load);
   const [error, setError] = useState('');
@@ -64,23 +65,24 @@ export function PlanDetail({ planId }: { planId: string }) {
   if (!plan) return loaded ? <NotFound message={t.notFound} /> : null;
   return (
     <>
-      <Crumbs items={[{ label: strings.tabs.plans, href: '#/plans' }, { label: plan.name }]} />
-      <h2 class="page-title">{plan.name}</h2>
-      {plan.description && <p>{plan.description}</p>}
-      <ActionBar
-        actions={[
-          { key: 'schedule', label: t.schedule, href: scheduleHref(plan.id), tone: 'primary' },
-          { key: 'progression', label: strings.progression.button, href: planProgressionHref(plan.id) },
-          { key: 'load', label: strings.load.title, href: planLoadHref(plan.id) },
-          { key: 'edit', label: strings.common.edit, href: editHref(plan.id) },
-          ...exportActions(planExport(plan.id), setError),
-        ]}
-      />
+      <PlanHead plan={plan} view={view} />
       {error && <p role="alert">{error}</p>}
-      {plan.weeks.length === 0 && <p class="muted">{strings.warnings.noWeeks}</p>}
-      {plan.weeks.map((week) => (
-        <WeekRow key={week.id} plan={plan} week={week} />
-      ))}
+      {view === 'manage' ? (
+        <div class="manage">
+          <ActionList title={strings.views.thisPlan} actions={[{ key: 'edit', label: strings.common.edit, icon: 'edit', href: editHref(plan.id) }]} />
+          <ActionList
+            title={strings.views.file}
+            actions={exportActions(planExport(plan.id), setError).map((x) => ({ ...x, icon: x.key === 'share' ? 'share' : 'download' }))}
+          />
+        </div>
+      ) : (
+        <>
+          {plan.weeks.length === 0 && <p class="muted">{strings.warnings.noWeeks}</p>}
+          {plan.weeks.map((week) => (
+            <WeekRow key={week.id} plan={plan} week={week} />
+          ))}
+        </>
+      )}
     </>
   );
 }

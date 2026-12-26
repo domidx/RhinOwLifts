@@ -451,13 +451,13 @@ Mobile-first, portrait. A bottom tab bar has four tabs: **Today**, **Plans**, **
 
 | Screen | Route | Purpose and key elements |
 | --- | --- | --- |
-| Today | `#/today` | A Resume card for an in-progress session. For every active log: its name, next unfinished training day, planned date and status (today, upcoming, overdue), the day’s exercises with editable sets, reps and weight (fixed values from the plan, ranges from the last session of the same day), and Start and Skip day. On a rest day: “Rest day” and the next workout date. With no active log: a prompt to schedule a plan or load the sample. |
+| Today | `#/today` | A Resume card for an in-progress session. For every active log: its name, next unfinished training day, planned date and status (today, upcoming, overdue), the day’s exercises with editable sets, reps and weight with − and + (fixed values from the plan, ranges from the last session of the same day), the plates per side for barbell weights, and Start and Skip day. On a rest day: “Rest day” and the next workout date. With no active log: a prompt to schedule a plan or load the sample. |
 | Plans | `#/plans` | Plan list with create, import, schedule, duplicate, export, delete. |
-| Plan detail | `#/plans/:planId` | Weeks as rows of day cells (training and rest days), week kind tags, Schedule, Edit, Export. |
+| Plan detail | `#/plans/:planId` | Schedule, then tabs: Weeks (rows of day cells for training and rest days, week kind tags), Progression (`/progression`), Load (`/load`), Manage (`/manage`: Edit, Export). |
 | Scheduler | `#/plans/:planId/schedule` | Log name, start date with weekday, week-by-week review of dates and weekdays, Schedule. |
 | Plan editor | `#/plans/:planId/edit/...` | Drill-down editor for weeks (grid of calendar days), days, entries and set groups; exercise library; plan settings including week length. |
 | History | `#/history` | Training logs (active and finished) and the session list. |
-| Training log | `#/history/logs/:logId` | Overview grid of weeks and days with planned dates and status; rename, shift remaining days, mark completed or abandoned, export, delete. |
+| Training log | `#/history/logs/:logId` | Name, status and progress, then tabs: Weeks (days with planned dates and status, current maxes), Progression (`/progression`), Load (`/load`), Manage (`/manage`: rename, mark completed or abandoned; shift remaining days, mark days done up to, refresh from plan; export; delete). Changing tab adds no history step, so Back leaves the log or plan. |
 | Day preview | `#/history/logs/:logId/days/:dayId` | Exercises and set notation for the day; Start, Skip day, Redo day, edit upcoming day. |
 | Workout runner | `#/session/:sessionId` | Section 7. |
 | Workout summary | `#/session/:sessionId/summary` | Totals, note, RPE, personal bests, Finish. |
